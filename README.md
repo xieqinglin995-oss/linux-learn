@@ -1,10 +1,11 @@
-# Linux Lab V1
+# Linux Lab
 
-一个可以在浏览器中练习真实 Linux 命令的个人实训平台。
+一个可以在浏览器中练习真实 Linux 命令的个人实训平台。当前版本 **v2**，覆盖 7 个技术方向、共 80 道实验。
 
 ## 已实现
 
-- Vue 3 实验界面；
+- Vue 3 实验界面，左侧边栏按“技术方向 → 难度”两级导航；
+- 7 个技术方向、80 道实验（Linux 运维基础 20 道，其余方向各 10 道）；
 - xterm.js 浏览器终端；
 - Spring Boot REST 与 WebSocket；
 - 每次实验创建独立 Docker 容器；
@@ -14,6 +15,20 @@
 - 重置、结束和超时清理；
 - PostgreSQL 会话记录；
 - Docker Compose 一键启动。
+
+## 课程目录
+
+| 技术方向 | 实验数 | 说明 |
+|---|---|---|
+| Linux 运维基础 | 20 | 目录、文件、权限、文本处理与进程管理命令 |
+| Docker 容器实战 | 10 | 编写 Dockerfile 与 Compose 文件并通过校验 |
+| Kubernetes 编排实战 | 10 | 编写 Pod、Deployment、Service 与配置对象清单 |
+| Shell 脚本编程 | 10 | 参数、循环、函数到错误处理 |
+| 线上事故排查 | 10 | 用日志分析定位错误、慢请求与异常流量 |
+| 数据库实战 | 10 | 编写 SQL，并用命令行做过滤、聚合与关联查询 |
+| DNS 实战 | 10 | 编写 hosts、resolv.conf 与区域（zone）记录 |
+
+每道实验标注难度（入门 / 基础 / 进阶 / 挑战）。部分实验的素材已预置在镜像的 `/workspace` 下（如 `/workspace/incident` 日志、`/workspace/data` 数据文件）。
 
 ## 环境要求
 
@@ -96,7 +111,7 @@ npm run dev
 node ./scripts/acceptance.mjs
 ```
 
-覆盖课程与健康检查、全部 15 个实验的 WebSocket 真实命令、失败/通过判定、容器隔离、重置与结束回收。
+覆盖课程与健康检查（断言 7 个技术方向、80 道实验）、各技术方向抽样实验的 WebSocket 真实命令、失败/通过判定、容器隔离、重置与结束回收。
 
 增加 `--lifecycle` 会验证超时清理、停止和重新启动 Compose、数据库记录保留。它会短暂中断平台，并且只修改脚本自己创建的测试会话的过期时间；不要在进行个人实验时执行。
 
@@ -116,7 +131,7 @@ node ./scripts/acceptance.mjs --browser --lifecycle
 backend/src/main/resources/content/courses.yml
 ```
 
-当前支持的验证类型：
+课程按技术方向（`courses`）组织，每个方向下是实验（`labs`），实验带 `difficulty`（入门 / 基础 / 进阶 / 挑战）。当前支持的验证类型：
 
 | 类型 | 参数 | 含义 |
 |---|---|---|
@@ -179,3 +194,4 @@ Windows 上应确保 Docker Desktop 正在使用 Linux 容器模式。
 - [需求文档](docs/01-需求文档.md)
 - [技术架构](docs/02-技术架构.md)
 - [V1 本机验收报告](docs/03-V1验收报告.md)
+- [V2 界面截图](docs/v2-desktop.png)
