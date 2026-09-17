@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import TerminalPanel from './components/TerminalPanel.vue'
 import { api, type Course, type Lab, type LabCheckResult, type LabSession } from './services/api'
 
@@ -12,6 +12,9 @@ const error = ref('')
 const terminalStatus = ref('未连接')
 const terminalGeneration = ref(0)
 const expandedTracks = ref<Record<string, boolean>>({})
+const startedAt = ref<number>()
+const nowTick = ref(Date.now())
+let tickHandle: number | undefined
 
 const difficultyOrder = ['入门', '基础', '进阶', '挑战']
 
@@ -43,6 +46,44 @@ function groupsOf(course: Course): DifficultyGroup[] {
 
 const totalLabs = computed(() => courses.value.reduce((sum, course) => sum + course.labs.length, 0))
 
+// 实验计时与答案解锁：用时超过推荐时间（estimatedMinutes）的一半即解锁答案。
+const unlockSeconds = computed(() => Math.floor(((selectedLab.value?.estimatedMinutes ?? 0) * 60) / 2))
+
+const elapsedSeconds = computed(() => {
+  if (!session.value || startedAt.value === undefined) return 0
+  return Math.max(0, Math.floor((nowTick.value - startedAt.value) / 1000))
+})
+
+const answerUnlocked = computed(
+  () => session.value !== undefined && elapsedSeconds.value >= unlockSeconds.value,
+)
+
+const remainingSeconds = computed(() => Math.max(0, unlockSeconds.value - elapsedSeconds.value))
+
+function formatDuration(total: number) {
+  const minutes = Math.floor(total / 60)
+  const seconds = total % 60
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+}
+
+function startTimer() {
+  stopTimer()
+  startedAt.value = Date.now()
+  nowTick.value = Date.now()
+  tickHandle = window.setInterval(() => {
+    nowTick.value = Date.now()
+  }, 1000)
+}
+
+function stopTimer() {
+  if (tickHandle !== undefined) {
+    window.clearInterval(tickHandle)
+    tickHandle = undefined
+  }
+}
+
+onUnmounted(stopTimer)
+
 onMounted(async () => {
   try {
     courses.value = await api.courses()
@@ -72,6 +113,7 @@ async function startLab() {
   try {
     session.value = await api.start(selectedLab.value.id)
     terminalGeneration.value++
+    startTimer()
   } catch (reason) {
     error.value = messageOf(reason)
   } finally {
@@ -100,6 +142,7 @@ async function resetLab() {
     session.value = await api.reset(session.value.id)
     checkResult.value = undefined
     terminalGeneration.value++
+    startTimer()
   } catch (reason) {
     error.value = messageOf(reason)
   } finally {
@@ -111,6 +154,8 @@ async function endSession() {
   if (!session.value) return
   const current = session.value
   session.value = undefined
+  stopTimer()
+  startedAt.value = undefined
   terminalGeneration.value++
   try {
     await api.terminate(current.id)
@@ -197,6 +242,16 @@ function messageOf(reason: unknown) {
             </div>
             <p class="description">{{ selectedLab.description }}</p>
 
+            <div class="lab-timer" :class="{ unlocked: answerUnlocked }">
+              <span class="timer-clock">⏱ {{ formatDuration(elapsedSeconds) }}</span>
+              <span class="timer-meta">推荐 {{ selectedLab.estimatedMinutes }} 分钟</span>
+              <span v-if="!session" class="timer-note">开始实验后计时</span>
+              <span v-else-if="answerUnlocked" class="timer-note ok">答案已解锁</span>
+              <span v-else class="timer-note">
+                答案将在 {{ formatDuration(unlockSeconds) }} 后解锁
+              </span>
+            </div>
+
             <div v-for="task in selectedLab.tasks" :key="task.id" class="task-card">
               <div class="task-label">任务</div>
               <h3>{{ task.title }}</h3>
@@ -204,6 +259,15 @@ function messageOf(reason: unknown) {
               <details>
                 <summary>查看提示</summary>
                 <p>{{ task.hint }}</p>
+              </details>
+              <div v-if="!answerUnlocked" class="answer-locked">
+                <span class="lock-icon">🔒</span>
+                <span v-if="!session">答案已锁定 · 开始实验并累计用时后解锁</span>
+                <span v-else>答案已锁定 · 还需 {{ formatDuration(remainingSeconds) }} 解锁</span>
+              </div>
+              <details v-else class="answer">
+                <summary>查看答案</summary>
+                <p class="answer-text">{{ task.answer }}</p>
               </details>
             </div>
 

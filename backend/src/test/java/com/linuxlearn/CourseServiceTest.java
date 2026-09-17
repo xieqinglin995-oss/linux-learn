@@ -44,4 +44,23 @@ class CourseServiceTest {
                 .flatExtracting(CourseDefinition::labs)
                 .allSatisfy(lab -> assertThat(lab.image()).isEqualTo("linux-learn/lab-basic:v1"));
     }
+
+    @Test
+    void everyTaskCarriesHintAndAnswer() throws Exception {
+        CourseService service = new CourseService();
+        var method = CourseService.class.getDeclaredMethod("loadCatalog");
+        method.setAccessible(true);
+        method.invoke(service);
+
+        var tasks = service.findAll().stream()
+                .flatMap(course -> course.labs().stream())
+                .flatMap(lab -> lab.tasks().stream())
+                .toList();
+
+        assertThat(tasks).hasSize(80);
+        tasks.forEach(task -> {
+            assertThat(task.hint()).as("hint of %s", task.id()).isNotBlank();
+            assertThat(task.answer()).as("answer of %s", task.id()).isNotBlank();
+        });
+    }
 }

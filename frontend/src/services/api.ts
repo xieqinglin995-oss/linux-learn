@@ -10,6 +10,7 @@ export interface LabTask {
   title: string
   description: string
   hint: string
+  answer: string
   checks: CheckDefinition[]
 }
 

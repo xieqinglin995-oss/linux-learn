@@ -26,6 +26,7 @@ public record CourseCatalog(List<CourseDefinition> courses) {
             String title,
             String description,
             String hint,
+            String answer,
             List<CheckDefinition> checks) {
     }
 
