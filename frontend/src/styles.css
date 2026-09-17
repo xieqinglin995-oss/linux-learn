@@ -1,0 +1,122 @@
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #dce8f4;
+  background: #081018;
+  font-synthesis: none;
+  --panel: #0e1721;
+  --panel-soft: #121e2a;
+  --border: #223242;
+  --muted: #8aa0b4;
+  --accent: #55e6a5;
+  --accent-dark: #123e32;
+  --danger: #ff7a8a;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: #081018; }
+button { font: inherit; }
+
+.app-shell { min-height: 100vh; }
+.topbar {
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(8, 16, 24, .94);
+}
+.brand { display: flex; align-items: center; gap: 13px; }
+.brand-mark {
+  display: grid; place-items: center; width: 40px; height: 40px;
+  border: 1px solid #32765c; border-radius: 10px; color: var(--accent);
+  background: #10261f; font-family: monospace; font-weight: 700;
+}
+.brand strong, .brand small { display: block; }
+.brand strong { letter-spacing: .02em; }
+.brand small { margin-top: 3px; color: var(--muted); font-size: 12px; }
+.status-pill {
+  display: flex; align-items: center; gap: 8px; padding: 7px 12px;
+  border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-size: 12px;
+}
+.status-pill span { width: 7px; height: 7px; border-radius: 50%; background: #64748b; }
+.status-pill.online span { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+
+.workspace { display: grid; grid-template-columns: 286px 1fr; height: calc(100dvh - 72px); min-height: 0; overflow: hidden; }
+.sidebar { padding: 32px 20px; border-right: 1px solid var(--border); background: #0a131c; overflow-y: auto; }
+.eyebrow { color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: .15em; }
+.sidebar h2 { margin: 10px 0 8px; font-size: 21px; }
+.sidebar > p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.lab-list { margin-top: 28px; display: grid; gap: 8px; }
+.lab-link {
+  width: 100%; display: flex; gap: 12px; align-items: center; padding: 13px;
+  color: #b9c8d5; text-align: left; border: 1px solid transparent; border-radius: 10px;
+  background: transparent; cursor: pointer; transition: .18s ease;
+}
+.lab-link:hover { background: var(--panel); }
+.lab-link.active { color: white; border-color: #2c5d4c; background: #10251f; }
+.lab-link strong, .lab-link small { display: block; }
+.lab-link small { margin-top: 4px; color: var(--muted); font-size: 11px; }
+.lab-number { color: #587083; font: 12px monospace; }
+.lab-link.active .lab-number { color: var(--accent); }
+
+.content { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(340px, 40%) minmax(0, 60%); }
+.lesson-panel { min-height: 0; padding: 40px; overflow: auto; background: #0c151e; }
+.lesson-heading { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; }
+.lesson-heading h1 { margin: 8px 0 0; font-size: clamp(26px, 3vw, 38px); letter-spacing: -.03em; }
+.difficulty { padding: 6px 10px; color: #a8f2cf; background: var(--accent-dark); border-radius: 6px; font-size: 12px; }
+.description { color: var(--muted); line-height: 1.7; }
+.task-card { margin-top: 28px; padding: 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
+.task-label { color: var(--accent); font: 700 11px monospace; text-transform: uppercase; }
+.task-card h3 { margin: 7px 0 10px; font-size: 17px; }
+.task-card p { margin: 0; color: #bdcbd8; line-height: 1.65; font-size: 14px; }
+details { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+summary { color: #8dcdb2; cursor: pointer; font-size: 13px; }
+details p { margin-top: 10px !important; color: var(--muted) !important; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.button { padding: 10px 16px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; }
+.button:disabled { opacity: .55; cursor: progress; }
+.button.primary { color: #062218; background: var(--accent); font-weight: 700; }
+.button.secondary { color: #d6e3ec; background: var(--panel-soft); border-color: #365064; }
+.button.ghost { color: var(--muted); background: transparent; border-color: var(--border); }
+
+.check-panel { margin-top: 18px; padding: 16px; border: 1px solid #683643; border-radius: 10px; background: #24151b; }
+.check-panel.passed { border-color: #285d48; background: #10261f; }
+.check-title { margin-bottom: 10px; font-weight: 700; }
+.check-row { display: flex; gap: 10px; padding: 8px 0; }
+.check-row strong, .check-row small { display: block; font-size: 13px; }
+.check-row small { margin-top: 4px; color: var(--muted); }
+.check-ok { color: var(--accent); }
+.check-fail { color: var(--danger); }
+.error-banner { margin-top: 18px; padding: 12px; color: #ffd2d7; background: #32171e; border: 1px solid #6e3240; border-radius: 8px; font-size: 13px; }
+
+.terminal-panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: #0b1017; }
+.terminal-toolbar {
+  height: 45px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 15px;
+  color: #8194a7; border-bottom: 1px solid #1e2a36; font: 12px monospace;
+}
+.traffic-lights { display: flex; gap: 6px; }
+.traffic-lights i { width: 9px; height: 9px; border-radius: 50%; background: #ff6b6b; }
+.traffic-lights i:nth-child(2) { background: #f3c969; }
+.traffic-lights i:nth-child(3) { background: #55e6a5; }
+.terminal-meta { margin-left: auto; }
+.terminal-host { flex: 1; min-height: 0; padding: 16px 12px; overflow: hidden; }
+.terminal-host .xterm { height: 100%; }
+
+@media (max-width: 980px) {
+  .workspace { grid-template-columns: 220px 1fr; height: auto; min-height: calc(100dvh - 72px); overflow: visible; }
+  .content { grid-template-columns: 1fr; }
+  .terminal-panel { height: 480px; }
+  .lesson-panel { max-height: none; }
+  .terminal-panel { min-height: 520px; }
+}
+
+@media (max-width: 700px) {
+  .topbar { padding: 0 16px; }
+  .brand small { display: none; }
+  .workspace { display: block; }
+  .sidebar { border-right: 0; border-bottom: 1px solid var(--border); }
+  .lesson-panel { padding: 26px 20px; }
+  .terminal-panel { min-height: 500px; }
+}

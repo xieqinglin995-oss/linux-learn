@@ -1,0 +1,71 @@
+name: linux-learn-v1
+
+services:
+  lab-image:
+    build:
+      context: ./lab-images/linux-basic
+    image: linux-learn/lab-basic:v1
+    command: ["true"]
+    restart: "no"
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: linux_learn
+      POSTGRES_USER: linux_learn
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-linux_learn_local}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U linux_learn -d linux_learn"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    networks:
+      - app_internal
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/linux_learn
+      DATABASE_USERNAME: linux_learn
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-linux_learn_local}
+      LAB_IMAGE: linux-learn/lab-basic:v1
+      CLEANUP_ON_START: "true"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      lab-image:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - app_internal
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - app_internal
+      - app_ingress
+
+networks:
+  app_ingress:
+  app_internal:
+    internal: true
+
+volumes:
+  postgres_data:

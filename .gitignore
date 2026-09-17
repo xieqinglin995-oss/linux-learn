@@ -1,0 +1,12 @@
+.idea/
+.vscode/
+.env
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+backend/target/
+backend/data/
+*.log
+
+# 工具运行时数据（agent 会话、缓存、本地数据库、备份）
+.rivet/

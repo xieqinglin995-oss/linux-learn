@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: linux-learn
+  datasource:
+    url: ${DATABASE_URL:jdbc:h2:file:./data/linux-learn;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE}
+    username: ${DATABASE_USERNAME:sa}
+    password: ${DATABASE_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+linux-learn:
+  docker-command: ${DOCKER_COMMAND:docker}
+  cleanup-on-start: ${CLEANUP_ON_START:true}
+  default-image: ${LAB_IMAGE:linux-learn/lab-basic:v1}
+

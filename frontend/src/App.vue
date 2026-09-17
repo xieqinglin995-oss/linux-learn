@@ -1,0 +1,201 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import TerminalPanel from './components/TerminalPanel.vue'
+import { api, type Course, type Lab, type LabCheckResult, type LabSession } from './services/api'
+
+const courses = ref<Course[]>([])
+const selectedLab = ref<Lab>()
+const session = ref<LabSession>()
+const checkResult = ref<LabCheckResult>()
+const busy = ref(false)
+const error = ref('')
+const terminalStatus = ref('未连接')
+const terminalGeneration = ref(0)
+
+const activeCourse = computed(() => courses.value[0])
+
+onMounted(async () => {
+  try {
+    courses.value = await api.courses()
+    selectedLab.value = courses.value[0]?.labs[0]
+  } catch (reason) {
+    error.value = messageOf(reason)
+  }
+})
+
+async function chooseLab(lab: Lab) {
+  if (session.value && !confirm('切换实验会结束当前环境，是否继续？')) return
+  await endSession()
+  selectedLab.value = lab
+  checkResult.value = undefined
+  error.value = ''
+}
+
+async function startLab() {
+  if (!selectedLab.value) return
+  busy.value = true
+  error.value = ''
+  checkResult.value = undefined
+  try {
+    session.value = await api.start(selectedLab.value.id)
+    terminalGeneration.value++
+  } catch (reason) {
+    error.value = messageOf(reason)
+  } finally {
+    busy.value = false
+  }
+}
+
+async function checkLab() {
+  if (!session.value) return
+  busy.value = true
+  error.value = ''
+  try {
+    checkResult.value = await api.check(session.value.id)
+  } catch (reason) {
+    error.value = messageOf(reason)
+  } finally {
+    busy.value = false
+  }
+}
+
+async function resetLab() {
+  if (!session.value || !confirm('确认重置？当前实验中的所有修改都会丢失。')) return
+  busy.value = true
+  error.value = ''
+  try {
+    session.value = await api.reset(session.value.id)
+    checkResult.value = undefined
+    terminalGeneration.value++
+  } catch (reason) {
+    error.value = messageOf(reason)
+  } finally {
+    busy.value = false
+  }
+}
+
+async function endSession() {
+  if (!session.value) return
+  const current = session.value
+  session.value = undefined
+  terminalGeneration.value++
+  try {
+    await api.terminate(current.id)
+  } catch (reason) {
+    error.value = messageOf(reason)
+  }
+}
+
+function messageOf(reason: unknown) {
+  return reason instanceof Error ? reason.message : String(reason)
+}
+</script>
+
+<template>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">&gt;_</span>
+        <div>
+          <strong>Linux Lab</strong>
+          <small>动手练习，而不只是阅读</small>
+        </div>
+      </div>
+      <div class="status-pill" :class="{ online: terminalStatus === '已连接' }">
+        <span />{{ terminalStatus }}
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar">
+        <div class="eyebrow">LEARNING PATH</div>
+        <h2>{{ activeCourse?.title || '正在加载' }}</h2>
+        <p>{{ activeCourse?.description }}</p>
+        <nav class="lab-list">
+          <button
+            v-for="(lab, index) in activeCourse?.labs"
+            :key="lab.id"
+            class="lab-link"
+            :class="{ active: selectedLab?.id === lab.id }"
+            @click="chooseLab(lab)"
+          >
+            <span class="lab-number">{{ String(index + 1).padStart(2, '0') }}</span>
+            <span>
+              <strong>{{ lab.title }}</strong>
+              <small>{{ lab.difficulty }} · {{ lab.estimatedMinutes }} 分钟</small>
+            </span>
+          </button>
+        </nav>
+      </aside>
+
+      <section class="content">
+        <article class="lesson-panel">
+          <div v-if="selectedLab">
+            <div class="lesson-heading">
+              <div>
+                <div class="eyebrow">CURRENT LAB</div>
+                <h1>{{ selectedLab.title }}</h1>
+              </div>
+              <span class="difficulty">{{ selectedLab.difficulty }}</span>
+            </div>
+            <p class="description">{{ selectedLab.description }}</p>
+
+            <div v-for="task in selectedLab.tasks" :key="task.id" class="task-card">
+              <div class="task-label">任务</div>
+              <h3>{{ task.title }}</h3>
+              <p>{{ task.description }}</p>
+              <details>
+                <summary>查看提示</summary>
+                <p>{{ task.hint }}</p>
+              </details>
+            </div>
+
+            <div v-if="checkResult" class="check-panel" :class="{ passed: checkResult.passed }">
+              <div class="check-title">
+                {{ checkResult.passed ? '实验完成' : '还差一点' }}
+              </div>
+              <template v-for="task in checkResult.tasks" :key="task.taskId">
+                <div v-for="item in task.checks" :key="item.label" class="check-row">
+                  <span :class="item.passed ? 'check-ok' : 'check-fail'">
+                    {{ item.passed ? '✓' : '×' }}
+                  </span>
+                  <div>
+                    <strong>{{ item.label }}</strong>
+                    <small v-if="!item.passed">当前：{{ item.actual || '不符合要求' }}</small>
+                  </div>
+                </div>
+              </template>
+            </div>
+
+            <div v-if="error" class="error-banner">{{ error }}</div>
+
+            <div class="actions">
+              <button v-if="!session" class="button primary" :disabled="busy" @click="startLab">
+                {{ busy ? '正在创建环境...' : '开始实验' }}
+              </button>
+              <template v-else>
+                <button class="button primary" :disabled="busy" @click="checkLab">验证任务</button>
+                <button class="button secondary" :disabled="busy" @click="resetLab">重置</button>
+                <button class="button ghost" :disabled="busy" @click="endSession">结束</button>
+              </template>
+            </div>
+          </div>
+        </article>
+
+        <section class="terminal-panel">
+          <div class="terminal-toolbar">
+            <div class="traffic-lights"><i /><i /><i /></div>
+            <span>{{ session ? `session/${session.id.slice(0, 8)}` : 'terminal' }}</span>
+            <span class="terminal-meta">Debian · bash</span>
+          </div>
+          <TerminalPanel
+            :session-id="session?.id"
+            :generation="terminalGeneration"
+            @status="terminalStatus = $event"
+          />
+        </section>
+      </section>
+    </main>
+  </div>
+</template>
+

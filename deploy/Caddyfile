@@ -1,0 +1,14 @@
+:80 {
+    encode zstd gzip
+
+    @backend path /api/* /ws/* /actuator/*
+    handle @backend {
+        reverse_proxy backend:8080
+    }
+
+    handle {
+        root * /srv
+        try_files {path} /index.html
+        file_server
+    }
+}

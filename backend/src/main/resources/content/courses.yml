@@ -1,0 +1,307 @@
+courses:
+  - id: linux-basics
+    title: Linux 基础训练
+    description: 在隔离的 Debian 环境中练习目录、文件和权限命令。
+    labs:
+      - id: directory-permission
+        title: 目录与权限
+        description: 使用 mkdir 和 chmod 准备一个应用目录。
+        difficulty: 入门
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: create-project-directory
+            title: 创建项目目录
+            description: 在 /workspace 下创建 project 目录，并将目录权限设置为 750。
+            hint: 可以使用 mkdir -p 创建目录，再使用 chmod 修改权限。
+            checks:
+              - type: directory_exists
+                label: /workspace/project 已创建
+                path: /workspace/project
+              - type: permission_equals
+                label: 目录权限为 750
+                path: /workspace/project
+                expected: "750"
+
+      - id: file-content
+        title: 创建配置文件
+        description: 练习输出重定向和文本内容检查。
+        difficulty: 入门
+        estimatedMinutes: 8
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: create-config
+            title: 写入环境配置
+            description: 创建 /workspace/app.env 文件，并确保文件中包含 APP_ENV=practice。
+            hint: 可以使用 echo 和输出重定向符号 >。
+            checks:
+              - type: file_exists
+                label: /workspace/app.env 已创建
+                path: /workspace/app.env
+              - type: file_contains
+                label: 文件包含 APP_ENV=practice
+                path: /workspace/app.env
+                expected: APP_ENV=practice
+
+      - id: shell-pipeline
+        title: 管道与文本过滤
+        description: 从日志中筛选错误信息并保存结果。
+        difficulty: 基础
+        estimatedMinutes: 12
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: filter-errors
+            title: 筛选错误日志
+            description: 从 /workspace/app.log 中找出包含 ERROR 的行，并保存到 /workspace/errors.log。
+            hint: 尝试组合 grep 与输出重定向。
+            checks:
+              - type: file_exists
+                label: errors.log 已创建
+                path: /workspace/errors.log
+              - type: command_exit_zero
+                label: 筛选结果与预期一致
+                command: ["sh", "-c", "printf '%s\\n' '2026-09-16 09:01:12 ERROR database connection timeout' '2026-09-16 09:03:47 ERROR upstream service unavailable' | cmp -s - /workspace/errors.log"]
+
+      - id: file-copy
+        title: 文件复制与多级目录
+        description: 练习 mkdir -p 与 cp，创建多级目录并复制文件。
+        difficulty: 入门
+        estimatedMinutes: 8
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: backup-log
+            title: 备份日志文件
+            description: 创建 /workspace/backup/logs 多级目录，并把 /workspace/app.log 复制为该目录下的 app.log.bak。
+            hint: mkdir -p 可以一次性创建多级目录；cp 源文件 目标路径 即可复制，目标路径可以带新文件名。
+            checks:
+              - type: directory_exists
+                label: /workspace/backup/logs 已创建
+                path: /workspace/backup/logs
+              - type: file_exists
+                label: 日志备份文件已生成
+                path: /workspace/backup/logs/app.log.bak
+
+      - id: move-rename
+        title: 移动与重命名
+        description: 练习 mv 移动文件、重命名文件。
+        difficulty: 入门
+        estimatedMinutes: 8
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: rename-and-move
+            title: 重命名并归档文档
+            description: 创建 /workspace/readme.txt，重命名为 README.txt，并移动到 /workspace/docs 目录下。
+            hint: mv 既能重命名也能移动；先创建 docs 目录，再用 mv 完成重命名和移动。
+            checks:
+              - type: directory_exists
+                label: /workspace/docs 已创建
+                path: /workspace/docs
+              - type: file_exists
+                label: README.txt 已位于 docs 下
+                path: /workspace/docs/README.txt
+              - type: command_exit_zero
+                label: 原位置的 readme.txt 已不存在
+                command: ["sh", "-c", "test ! -e /workspace/readme.txt"]
+
+      - id: symlink
+        title: 软链接
+        description: 练习 ln -s 创建符号链接。
+        difficulty: 基础
+        estimatedMinutes: 6
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: link-log
+            title: 为日志建立快捷方式
+            description: 在 /workspace 下创建名为 log-link 的软链接，指向当前目录下的 app.log 文件。
+            hint: 使用 ln -s 目标 链接名；链接名可以带路径。
+            checks:
+              - type: command_exit_zero
+                label: log-link 是指向 app.log 的软链接
+                command: ["sh", "-c", "test -L /workspace/log-link && test \"$(basename \"$(readlink /workspace/log-link)\")\" = \"app.log\""]
+
+      - id: grep-count
+        title: grep 统计匹配数
+        description: 练习 grep -c 统计文本出现次数。
+        difficulty: 基础
+        estimatedMinutes: 8
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: count-errors
+            title: 统计错误行数
+            description: 统计 /workspace/app.log 中包含 ERROR 的行数，将数字写入 /workspace/error-count.txt。
+            hint: 使用 grep -c 'ERROR' /workspace/app.log，配合输出重定向把结果保存下来。
+            checks:
+              - type: file_exists
+                label: error-count.txt 已创建
+                path: /workspace/error-count.txt
+              - type: command_exit_zero
+                label: 统计结果正确
+                command: ["sh", "-c", "test \"$(cat /workspace/error-count.txt)\" = \"2\""]
+
+      - id: sed-replace
+        title: sed 文本替换
+        description: 练习 sed 批量替换文本并保存结果。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: replace-error
+            title: 把 ERROR 升级为 CRITICAL
+            description: 将 /workspace/app.log 中的 ERROR 全部替换为 CRITICAL，结果保存到 /workspace/app-critical.log，原文件保持不变。
+            hint: 使用 sed 's/ERROR/CRITICAL/g' 配合输入输出重定向；替换后文件中应不再出现 ERROR。
+            checks:
+              - type: file_exists
+                label: app-critical.log 已创建
+                path: /workspace/app-critical.log
+              - type: command_exit_zero
+                label: 替换结果正确（CRITICAL 出现 2 次、ERROR 为 0 次）
+                command: ["sh", "-c", "test \"$(grep -c CRITICAL /workspace/app-critical.log)\" = \"2\" && test \"$(grep -c ERROR /workspace/app-critical.log)\" = \"0\""]
+
+      - id: cut-fields
+        title: cut 字段提取
+        description: 练习 cut 从 CSV 中提取指定列。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: extract-departments
+            title: 提取部门列表
+            description: 从 /workspace/users.csv 中提取 department 列（第 3 列，不含表头），去重并按字母排序，每行一个，保存到 /workspace/departments.txt。
+            hint: cut -d',' -f3 提取第 3 列，再配合 tail、sort 和 uniq 去掉表头并去重排序。
+            checks:
+              - type: file_exists
+                label: departments.txt 已创建
+                path: /workspace/departments.txt
+              - type: command_exit_zero
+                label: 部门列表与预期一致
+                command: ["sh", "-c", "printf '%s\\n' engineering marketing sales | cmp -s - /workspace/departments.txt"]
+
+      - id: awk-analyze
+        title: awk 日志统计
+        description: 练习 awk 按字段聚合统计访问日志。
+        difficulty: 进阶
+        estimatedMinutes: 15
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: count-per-ip
+            title: 统计每个 IP 的请求次数
+            description: 统计 /workspace/access.log 中每个 IP 的请求次数，输出格式为「IP 次数」（空格分隔），按 IP 排序，保存到 /workspace/ip-count.txt。
+            hint: 用 awk '{cnt[$1]++} END {for (ip in cnt) print ip, cnt[ip]}' 统计第 1 列，再 sort 排序后重定向到文件。
+            checks:
+              - type: file_exists
+                label: ip-count.txt 已创建
+                path: /workspace/ip-count.txt
+              - type: command_exit_zero
+                label: 统计结果与预期一致
+                command: ["sh", "-c", "printf '%s\\n' '192.0.2.55 2' '198.51.100.23 3' '203.0.113.10 3' | cmp -s - /workspace/ip-count.txt"]
+
+      - id: sort-uniq
+        title: 排序与去重
+        description: 练习 sort 与 uniq 处理日志字段。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: extract-status-codes
+            title: 提取去重后的状态码
+            description: 从 /workspace/access.log 中提取所有状态码（第 9 个字段），去重后按数值升序排列，每行一个，保存到 /workspace/status-codes.txt。
+            hint: 用 awk '{print $9}' 或 cut 提取状态码，再 sort -n -u 去重并排序。
+            checks:
+              - type: file_exists
+                label: status-codes.txt 已创建
+                path: /workspace/status-codes.txt
+              - type: command_exit_zero
+                label: 状态码列表与预期一致
+                command: ["sh", "-c", "printf '%s\\n' 200 304 401 403 404 | cmp -s - /workspace/status-codes.txt"]
+
+      - id: wc-usage
+        title: wc 统计
+        description: 练习 wc -l 统计文件行数。
+        difficulty: 入门
+        estimatedMinutes: 5
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: count-lines
+            title: 统计日志行数
+            description: 统计 /workspace/access.log 的行数，只把数字写入 /workspace/line-count.txt。
+            hint: wc -l 会同时输出行数和文件名，可以用命令替换 $() 或 awk 只取数字部分。
+            checks:
+              - type: file_exists
+                label: line-count.txt 已创建
+                path: /workspace/line-count.txt
+              - type: command_exit_zero
+                label: 行数统计正确
+                command: ["sh", "-c", "test \"$(cat /workspace/line-count.txt)\" = \"8\""]
+
+      - id: chmod-executable
+        title: 可执行脚本权限
+        description: 练习编写 shell 脚本并设置可执行权限。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-script
+            title: 编写并运行问候脚本
+            description: 创建 /workspace/hello.sh，内容为一个 shebang 行加 echo 输出 hello linux，设置权限为 755，并确保直接执行时输出 hello linux。
+            hint: 首行写 #!/bin/bash；chmod 755 赋予可执行权限；验证时直接运行 ./hello.sh。
+            checks:
+              - type: file_exists
+                label: hello.sh 已创建
+                path: /workspace/hello.sh
+              - type: permission_equals
+                label: 脚本权限为 755
+                path: /workspace/hello.sh
+                expected: "755"
+              - type: command_exit_zero
+                label: 执行脚本输出正确
+                command: ["sh", "-c", "test \"$(/workspace/hello.sh)\" = \"hello linux\""]
+
+      - id: process-background
+        title: 后台进程
+        description: 练习 nohup 后台运行进程并用 ps 查看。
+        difficulty: 进阶
+        estimatedMinutes: 8
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: background-sleep
+            title: 让 sleep 常驻后台
+            description: 使用 nohup 在后台运行 sleep 300，使该进程脱离终端常驻；验证系统时该进程仍在运行。
+            hint: nohup sleep 300 & 可以让进程在退出终端后继续运行；用 ps -e 或 pgrep 查看进程。
+            checks:
+              - type: command_exit_zero
+                label: sleep 300 进程正在后台运行
+                command: ["sh", "-c", "pgrep -x -f 'sleep 300' > /dev/null"]
+
+      - id: tar-archive
+        title: tar 打包归档
+        description: 练习 tar 打包并压缩日志文件。
+        difficulty: 进阶
+        estimatedMinutes: 12
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: pack-logs
+            title: 打包日志文件
+            description: 进入 /workspace 目录，将 app.log 和 access.log 打包为 /workspace/logs.tar.gz，归档内的文件名不要带路径前缀。
+            hint: 先 cd /workspace，再 tar -czf logs.tar.gz app.log access.log；tar -tzf 可以查看归档内容。
+            checks:
+              - type: file_exists
+                label: logs.tar.gz 已创建
+                path: /workspace/logs.tar.gz
+              - type: command_exit_zero
+                label: 归档内包含两个日志文件
+                command: ["sh", "-c", "tar -tzf /workspace/logs.tar.gz | grep -qx app.log && tar -tzf /workspace/logs.tar.gz | grep -qx access.log"]
