@@ -11,12 +11,42 @@ const busy = ref(false)
 const error = ref('')
 const terminalStatus = ref('未连接')
 const terminalGeneration = ref(0)
+const expandedTracks = ref<Record<string, boolean>>({})
 
-const activeCourse = computed(() => courses.value[0])
+const difficultyOrder = ['入门', '基础', '进阶', '挑战']
+
+interface DifficultyGroup {
+  difficulty: string
+  labs: Lab[]
+}
+
+function isExpanded(courseId: string) {
+  return expandedTracks.value[courseId] === true
+}
+
+function toggleTrack(courseId: string) {
+  expandedTracks.value = { ...expandedTracks.value, [courseId]: !isExpanded(courseId) }
+}
+
+function groupsOf(course: Course): DifficultyGroup[] {
+  const buckets = new Map<string, Lab[]>()
+  for (const lab of course.labs) {
+    const key = lab.difficulty || '未分类'
+    const list = buckets.get(key)
+    if (list) list.push(lab)
+    else buckets.set(key, [lab])
+  }
+  const ordered = difficultyOrder.filter(name => buckets.has(name))
+  const extra = [...buckets.keys()].filter(name => !difficultyOrder.includes(name))
+  return [...ordered, ...extra].map(difficulty => ({ difficulty, labs: buckets.get(difficulty)! }))
+}
+
+const totalLabs = computed(() => courses.value.reduce((sum, course) => sum + course.labs.length, 0))
 
 onMounted(async () => {
   try {
     courses.value = await api.courses()
+    if (courses.value[0]) expandedTracks.value = { [courses.value[0].id]: true }
     selectedLab.value = courses.value[0]?.labs[0]
   } catch (reason) {
     error.value = messageOf(reason)
@@ -24,11 +54,14 @@ onMounted(async () => {
 })
 
 async function chooseLab(lab: Lab) {
+  if (selectedLab.value?.id === lab.id) return
   if (session.value && !confirm('切换实验会结束当前环境，是否继续？')) return
   await endSession()
   selectedLab.value = lab
   checkResult.value = undefined
   error.value = ''
+  const owner = courses.value.find(course => course.labs.some(item => item.id === lab.id))
+  if (owner && !isExpanded(owner.id)) toggleTrack(owner.id)
 }
 
 async function startLab() {
@@ -109,22 +142,46 @@ function messageOf(reason: unknown) {
     <main class="workspace">
       <aside class="sidebar">
         <div class="eyebrow">LEARNING PATH</div>
-        <h2>{{ activeCourse?.title || '正在加载' }}</h2>
-        <p>{{ activeCourse?.description }}</p>
-        <nav class="lab-list">
-          <button
-            v-for="(lab, index) in activeCourse?.labs"
-            :key="lab.id"
-            class="lab-link"
-            :class="{ active: selectedLab?.id === lab.id }"
-            @click="chooseLab(lab)"
-          >
-            <span class="lab-number">{{ String(index + 1).padStart(2, '0') }}</span>
-            <span>
-              <strong>{{ lab.title }}</strong>
-              <small>{{ lab.difficulty }} · {{ lab.estimatedMinutes }} 分钟</small>
-            </span>
-          </button>
+        <h2>实训目录</h2>
+        <p class="sidebar-hint">按技术方向选择，再沿难度逐级进阶。</p>
+        <div class="sidebar-total">{{ courses.length }} 个技术方向 · {{ totalLabs }} 道题</div>
+        <nav class="track-list">
+          <section v-for="course in courses" :key="course.id" class="track">
+            <button
+              class="track-header"
+              :class="{ open: isExpanded(course.id) }"
+              @click="toggleTrack(course.id)"
+            >
+              <span class="track-chevron" aria-hidden="true">▸</span>
+              <span class="track-name">{{ course.title }}</span>
+              <span class="track-badge">{{ course.labs.length }}</span>
+            </button>
+            <div v-show="isExpanded(course.id)" class="track-body">
+              <div
+                v-for="group in groupsOf(course)"
+                :key="group.difficulty"
+                class="difficulty-group"
+              >
+                <div class="difficulty-label">
+                  <span class="difficulty-dot" :data-level="group.difficulty" />
+                  {{ group.difficulty }}
+                </div>
+                <button
+                  v-for="lab in group.labs"
+                  :key="lab.id"
+                  class="lab-link"
+                  :class="{ active: selectedLab?.id === lab.id }"
+                  @click="chooseLab(lab)"
+                >
+                  <span class="lab-text">
+                    <strong>{{ lab.title }}</strong>
+                    <small>{{ lab.estimatedMinutes }} 分钟</small>
+                  </span>
+                </button>
+              </div>
+            </div>
+          </section>
+          <p v-if="!courses.length" class="sidebar-hint">正在加载课程…</p>
         </nav>
       </aside>
 
@@ -198,4 +255,3 @@ function messageOf(reason: unknown) {
     </main>
   </div>
 </template>
-

@@ -88,7 +88,9 @@ try {
   await test('health, course catalog and HTML entrypoint', async () => {
     assert.equal((await request('/actuator/health')).status, 'UP')
     const courses = await request('/api/courses')
-    assert.equal(courses[0].labs.length, 15)
+    assert.equal(courses.length, 7)
+    assert.equal(courses[0].labs.length, 20)
+    assert.equal(courses.reduce((total, course) => total + course.labs.length, 0), 80)
     const html = await fetch(base).then(r => r.text())
     assert(html.includes('id="app"') && html.includes('/assets/'))
   })
@@ -112,6 +114,10 @@ try {
     ['chmod-executable', "printf '#!/bin/bash\\necho hello linux\\n' > /workspace/hello.sh && chmod 755 /workspace/hello.sh", "printf '#!/bin/bash\\necho hello linux\\n' > /workspace/hello.sh && chmod 644 /workspace/hello.sh"],
     ['process-background', '(nohup sleep 300 > /dev/null 2>&1 &)', 'true'],
     ['tar-archive', 'cd /workspace && tar -czf logs.tar.gz app.log access.log', 'cd /workspace && tar -czf logs.tar.gz app.log'],
+    ['incident-error-count', 'grep -c ERROR /workspace/incident/service.log > /workspace/incident/error-count.txt', 'echo 1 > /workspace/incident/error-count.txt'],
+    ['csv-filter', "awk -F, '$4 == \"paid\" {print $1}' /workspace/data/orders.csv > /workspace/db/paid-orders.txt", 'echo 1001 > /workspace/db/paid-orders.txt'],
+    ['dns-report', "printf '%s\\n' '- A 记录: app.internal -> 10.0.0.5' '- nameserver: 1.1.1.1' > /workspace/dns/records.md", "printf '%s\\n' '- A 记录: wrong' > /workspace/dns/records.md"],
+    ['pod-basic', "printf 'apiVersion: v1\\nkind: Pod\\nmetadata:\\n  name: web\\nspec:\\n  containers:\\n    - name: web\\n      image: nginx\\n' > /workspace/pod.yaml", "printf 'kind: Service\\n' > /workspace/pod.yaml"],
   ]
   for (const [lab, solution, wrongSolution] of labs) {
     await test(`${lab}: isolated container, interactive bash, fail/pass/reset/terminate`, async () => {
@@ -185,7 +191,7 @@ try {
         })
         await page.goto(base)
         await page.getByRole('heading', { name: '目录与权限', exact: true }).waitFor()
-        assert.equal(await page.locator('.lab-link').count(), 15)
+        assert.equal(await page.locator('.lab-link').count(), 80)
         await page.getByRole('button', { name: '开始实验', exact: true }).click()
         await page.locator('.status-pill.online').waitFor()
         await page.getByRole('button', { name: '验证任务', exact: true }).click()
@@ -206,7 +212,7 @@ try {
         await page.locator('.status-pill.online').waitFor()
         await page.getByRole('button', { name: '验证任务', exact: true }).click()
         await page.locator('.check-title').filter({ hasText: '还差一点' }).waitFor()
-        await page.locator('.lab-link').nth(1).click()
+        await page.locator('.lab-link', { hasText: '创建配置文件' }).click()
         await page.getByRole('heading', { name: '创建配置文件', exact: true }).waitFor()
         await page.getByRole('button', { name: '开始实验', exact: true }).click()
         await page.locator('.status-pill.online').waitFor()
@@ -214,7 +220,7 @@ try {
         await page.getByRole('button', { name: '开始实验', exact: true }).waitFor()
         await page.reload()
         await page.getByRole('heading', { name: '目录与权限', exact: true }).waitFor()
-        await page.locator('.lab-link').nth(2).click()
+        await page.locator('.lab-link', { hasText: '管道与文本过滤' }).click()
         await page.getByRole('heading', { name: '管道与文本过滤', exact: true }).waitFor()
         await page.getByRole('button', { name: '开始实验', exact: true }).click()
         await page.locator('.status-pill.online').waitFor()

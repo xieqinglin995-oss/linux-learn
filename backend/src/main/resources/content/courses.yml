@@ -1,7 +1,7 @@
 courses:
-  - id: linux-basics
-    title: Linux 基础训练
-    description: 在隔离的 Debian 环境中练习目录、文件和权限命令。
+  - id: linux-ops
+    title: Linux 运维基础
+    description: 在隔离的 Debian 环境中练习目录、文件、权限、文本处理与进程管理命令。
     labs:
       - id: directory-permission
         title: 目录与权限
@@ -305,3 +305,1477 @@ courses:
               - type: command_exit_zero
                 label: 归档内包含两个日志文件
                 command: ["sh", "-c", "tar -tzf /workspace/logs.tar.gz | grep -qx app.log && tar -tzf /workspace/logs.tar.gz | grep -qx access.log"]
+
+      - id: find-search
+        title: find 文件查找
+        description: 练习 find 按名称查找文件并输出结果。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: locate-csv
+            title: 查找所有 CSV 文件
+            description: 在 /workspace 下递归查找所有扩展名为 .csv 的普通文件，把完整路径按字母序每行一个写入 /workspace/csv-files.txt。
+            hint: find /workspace -type f -name '*.csv' 配合 sort 排序后重定向到文件。
+            checks:
+              - type: file_exists
+                label: csv-files.txt 已创建
+                path: /workspace/csv-files.txt
+              - type: command_exit_zero
+                label: CSV 文件清单与预期一致
+                command: ["sh", "-c", "printf '%s\\n' /workspace/data/customers.csv /workspace/data/orders.csv /workspace/users.csv | cmp -s - /workspace/csv-files.txt"]
+
+      - id: env-export
+        title: 环境变量与脚本
+        description: 练习在脚本中导出并使用环境变量。
+        difficulty: 入门
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: env-report
+            title: 编写环境报告脚本
+            description: 创建 /workspace/env-report.sh，导出一个环境变量 APP_ENV 值为 prod 与 APP_PORT 值为 8080，并 echo 出 "env=$APP_ENV port=$APP_PORT"；权限设为 755，直接执行时输出 env=prod port=8080。
+            hint: 首行写 #!/bin/bash，用 export VAR=value 定义变量，echo "env=$APP_ENV port=$APP_PORT" 输出；chmod 755 后运行验证。
+            checks:
+              - type: file_exists
+                label: env-report.sh 已创建
+                path: /workspace/env-report.sh
+              - type: permission_equals
+                label: 脚本权限为 755
+                path: /workspace/env-report.sh
+                expected: "755"
+              - type: command_exit_zero
+                label: 执行脚本输出 env=prod port=8080
+                command: ["sh", "-c", "test \"$(/workspace/env-report.sh)\" = \"env=prod port=8080\""]
+
+      - id: tr-transform
+        title: tr 字符转换
+        description: 练习 tr 转换文本大小写。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: uppercase-names
+            title: 用户名转大写
+            description: 从 /workspace/users.csv 中提取 name 列（第 2 列，不含表头），全部转换为大写，每行一个，保存到 /workspace/names-upper.txt。
+            hint: cut -d',' -f2 提取第 2 列，tail -n +2 去掉表头，tr 'a-z' 'A-Z' 转大写。
+            checks:
+              - type: file_exists
+                label: names-upper.txt 已创建
+                path: /workspace/names-upper.txt
+              - type: command_exit_zero
+                label: 大写用户名列表与预期一致
+                command: ["sh", "-c", "printf '%s\\n' ALICE BOB CAROL DAVE EVE FRANK | cmp -s - /workspace/names-upper.txt"]
+
+      - id: ls-listing
+        title: ls 目录清单
+        description: 练习 ls 列出目录内容并保存结果。
+        difficulty: 入门
+        estimatedMinutes: 6
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: list-data-dir
+            title: 列出数据目录文件
+            description: 列出 /workspace/data 目录下所有条目（仅文件名，按字母序），每行一个写入 /workspace/data-list.txt。
+            hint: ls -1 /workspace/data 一次输出一个名称，再 sort 排序后重定向到文件。
+            checks:
+              - type: file_exists
+                label: data-list.txt 已创建
+                path: /workspace/data-list.txt
+              - type: command_exit_zero
+                label: 数据目录清单与预期一致
+                command: ["sh", "-c", "printf '%s\\n' customers.csv orders.csv | cmp -s - /workspace/data-list.txt"]
+
+      - id: grep-regex
+        title: grep 正则筛选
+        description: 练习用 grep 正则从日志中提取字段。
+        difficulty: 进阶
+        estimatedMinutes: 12
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: extract-error-times
+            title: 提取报错时间
+            description: 从 /workspace/incident/service.log 中提取所有 ERROR 行的时刻（HH:MM:SS），每行一个写入 /workspace/error-times.txt。
+            hint: 先 grep ERROR 过滤，再用 awk '{print $2}' 取第 2 个字段（时刻）重定向到文件。
+            checks:
+              - type: file_exists
+                label: error-times.txt 已创建
+                path: /workspace/error-times.txt
+              - type: command_exit_zero
+                label: 报错时刻列表与预期一致
+                command: ["sh", "-c", "printf '%s\\n' 09:01:12 09:03:47 10:01:22 10:02:40 11:05:00 | cmp -s - /workspace/error-times.txt"]
+
+  - id: docker-ops
+    title: Docker 容器实战
+    description: 用配置文件掌握镜像构建与编排——编写 Dockerfile 与 Compose 文件并通过校验。
+    labs:
+      - id: dockerfile-basic
+        title: 编写基础 Dockerfile
+        description: 创建一份最小可用的镜像构建文件。
+        difficulty: 入门
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-basic-dockerfile
+            title: 基于 debian 构建镜像
+            description: 创建 /workspace/Dockerfile，基于 debian:bookworm-slim，工作目录为 /app，并以 sleep infinity 作为容器启动命令。
+            hint: 首行写 FROM debian:bookworm-slim；工作目录用 WORKDIR /app；最后 CMD ["sleep", "infinity"]。
+            checks:
+              - type: file_exists
+                label: Dockerfile 已创建
+                path: /workspace/Dockerfile
+              - type: command_exit_zero
+                label: 基础镜像为 debian:bookworm-slim
+                command: ["sh", "-c", "grep -Eq '^FROM debian:bookworm-slim' /workspace/Dockerfile"]
+              - type: command_exit_zero
+                label: 已声明 CMD 启动命令
+                command: ["sh", "-c", "grep -Eq '^CMD' /workspace/Dockerfile"]
+
+      - id: dockerfile-multistage
+        title: 多阶段构建
+        description: 使用多阶段构建缩小最终镜像体积。
+        difficulty: 进阶
+        estimatedMinutes: 12
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-multistage-dockerfile
+            title: 两阶段构建文件
+            description: 创建 /workspace/Dockerfile.build，采用两阶段构建：第一阶段 FROM golang:1.22 AS builder，第二阶段 FROM alpine:3.20，共两条 FROM 指令。
+            hint: 用 AS 给构建阶段命名，例如 FROM golang:1.22 AS builder；第二阶段再从精简镜像开始。
+            checks:
+              - type: file_exists
+                label: Dockerfile.build 已创建
+                path: /workspace/Dockerfile.build
+              - type: command_exit_zero
+                label: 第一阶段命名为 builder
+                command: ["sh", "-c", "grep -Eq '^FROM .* AS builder' /workspace/Dockerfile.build"]
+              - type: command_exit_zero
+                label: 共包含两条 FROM 指令
+                command: ["sh", "-c", "test \"$(grep -c '^FROM' /workspace/Dockerfile.build)\" = \"2\""]
+
+      - id: dockerfile-env
+        title: 环境变量与端口
+        description: 在镜像中固化运行参数。
+        difficulty: 基础
+        estimatedMinutes: 8
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-env-dockerfile
+            title: 设置环境变量与暴露端口
+            description: 创建 /workspace/Dockerfile.app，设置环境变量 APP_PORT=8080，并声明暴露 8080 端口。
+            hint: 环境变量用 ENV APP_PORT=8080；端口用 EXPOSE 8080。
+            checks:
+              - type: file_exists
+                label: Dockerfile.app 已创建
+                path: /workspace/Dockerfile.app
+              - type: command_exit_zero
+                label: 已设置 APP_PORT=8080
+                command: ["sh", "-c", "grep -Eq '^ENV APP_PORT=8080' /workspace/Dockerfile.app"]
+              - type: command_exit_zero
+                label: 已暴露 8080 端口
+                command: ["sh", "-c", "grep -Eq '^EXPOSE 8080' /workspace/Dockerfile.app"]
+
+      - id: dockerfile-copy
+        title: 复制文件与构建忽略
+        description: 把源码复制进镜像并排除无关文件。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-copy-and-ignore
+            title: 编写 COPY 与 .dockerignore
+            description: 创建 /workspace/Dockerfile.copy，包含一条把当前目录复制到 /app 的 COPY 指令；同时创建 /workspace/.dockerignore，忽略 node_modules 目录。
+            hint: Dockerfile 中写 COPY . /app；.dockerignore 每行一个忽略路径，写 node_modules 即可。
+            checks:
+              - type: file_exists
+                label: Dockerfile.copy 已创建
+                path: /workspace/Dockerfile.copy
+              - type: file_contains
+                label: 包含 COPY 指令
+                path: /workspace/Dockerfile.copy
+                expected: COPY
+              - type: file_contains
+                label: .dockerignore 忽略 node_modules
+                path: /workspace/.dockerignore
+                expected: node_modules
+
+      - id: dockerfile-healthcheck
+        title: 健康检查指令
+        description: 为镜像声明健康检查。
+        difficulty: 进阶
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-healthcheck
+            title: 添加 HEALTHCHECK
+            description: 创建 /workspace/Dockerfile.health，添加一条以 HEALTHCHECK 开头的指令，使用 curl 探测 http://localhost/。
+            hint: 例如 HEALTHCHECK --interval=30s CMD curl -f http://localhost/ || exit 1。
+            checks:
+              - type: file_exists
+                label: Dockerfile.health 已创建
+                path: /workspace/Dockerfile.health
+              - type: command_exit_zero
+                label: 已声明 HEALTHCHECK
+                command: ["sh", "-c", "grep -Eq '^HEALTHCHECK' /workspace/Dockerfile.health"]
+              - type: file_contains
+                label: 健康检查使用 curl 探测本地
+                path: /workspace/Dockerfile.health
+                expected: curl -f http://localhost/
+
+      - id: dockerfile-entrypoint
+        title: 入口点与启动命令
+        description: 区分 ENTRYPOINT 与 CMD 的职责。
+        difficulty: 进阶
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-entrypoint
+            title: 设置 ENTRYPOINT 与 CMD
+            description: 创建 /workspace/Dockerfile.entry，设置 ENTRYPOINT 为 /app/entrypoint.sh，CMD 为 --help。
+            hint: ENTRYPOINT ["/app/entrypoint.sh"]；CMD ["--help"]。
+            checks:
+              - type: file_exists
+                label: Dockerfile.entry 已创建
+                path: /workspace/Dockerfile.entry
+              - type: command_exit_zero
+                label: 已声明 ENTRYPOINT
+                command: ["sh", "-c", "grep -Eq '^ENTRYPOINT' /workspace/Dockerfile.entry"]
+              - type: command_exit_zero
+                label: 已声明 CMD
+                command: ["sh", "-c", "grep -Eq '^CMD' /workspace/Dockerfile.entry"]
+
+      - id: compose-basic
+        title: 编写 Compose 文件
+        description: 用 Compose 描述一个 Web 服务。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-compose-basic
+            title: 定义 web 服务
+            description: 创建 /workspace/docker-compose.yml，定义名为 web 的服务，使用镜像 nginx，并把宿主机 8080 端口映射到容器 80 端口。
+            hint: "顶层 services: 下写 web:，其下 image: nginx 与 ports: 中写 \"8080:80\"。"
+            checks:
+              - type: file_exists
+                label: docker-compose.yml 已创建
+                path: /workspace/docker-compose.yml
+              - type: command_exit_zero
+                label: 顶层包含 services 段
+                command: ["sh", "-c", "grep -Eq '^services:' /workspace/docker-compose.yml"]
+              - type: file_contains
+                label: 使用 nginx 镜像
+                path: /workspace/docker-compose.yml
+                expected: "image: nginx"
+              - type: file_contains
+                label: 端口映射 8080:80
+                path: /workspace/docker-compose.yml
+                expected: 8080:80
+
+      - id: compose-env
+        title: Compose 环境变量与依赖
+        description: 编排应用与数据库的依赖关系。
+        difficulty: 进阶
+        estimatedMinutes: 12
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-compose-env
+            title: 声明环境变量与 depends_on
+            description: 创建 /workspace/compose.env.yml，定义 web 与 db 两个服务；db 设置环境变量 POSTGRES_PASSWORD=secret，web 通过 depends_on 依赖 db。
+            hint: "服务下用 environment: 定义变量，depends_on: 声明启动依赖。"
+            checks:
+              - type: file_exists
+                label: compose.env.yml 已创建
+                path: /workspace/compose.env.yml
+              - type: command_exit_zero
+                label: 已声明 environment 段
+                command: ["sh", "-c", "grep -Eq '^[[:space:]]+environment:' /workspace/compose.env.yml"]
+              - type: file_contains
+                label: 已设置 POSTGRES_PASSWORD=secret
+                path: /workspace/compose.env.yml
+                expected: POSTGRES_PASSWORD=secret
+              - type: command_exit_zero
+                label: 已声明 depends_on
+                command: ["sh", "-c", "grep -Eq '^[[:space:]]+depends_on:' /workspace/compose.env.yml"]
+
+      - id: compose-volume
+        title: Compose 数据卷
+        description: 让数据库数据持久化。
+        difficulty: 进阶
+        estimatedMinutes: 12
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-compose-volume
+            title: 挂载命名卷
+            description: 创建 /workspace/compose.vol.yml，定义 db 服务，把命名卷 db_data 挂载到 /var/lib/postgresql/data，并在文件顶层声明 volumes。
+            hint: "服务内写 volumes: 下 - db_data:/var/lib/postgresql/data；文件末尾加顶层 volumes: 与 db_data:。"
+            checks:
+              - type: file_exists
+                label: compose.vol.yml 已创建
+                path: /workspace/compose.vol.yml
+              - type: file_contains
+                label: 已挂载 db_data 到数据目录
+                path: /workspace/compose.vol.yml
+                expected: "db_data:/var/lib/postgresql/data"
+              - type: command_exit_zero
+                label: 顶层已声明 volumes
+                command: ["sh", "-c", "grep -Eq '^volumes:' /workspace/compose.vol.yml"]
+
+      - id: compose-network
+        title: Compose 自定义网络
+        description: 用自定义网络隔离服务通信。
+        difficulty: 挑战
+        estimatedMinutes: 14
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-compose-network
+            title: 声明自定义网络
+            description: 创建 /workspace/compose.net.yml，定义 app 与 cache 两个服务，让它们加入名为 backend 的自定义网络，并在文件顶层声明 networks。
+            hint: "服务内写 networks: 下 - backend；文件末尾加顶层 networks: 与 backend:。"
+            checks:
+              - type: file_exists
+                label: compose.net.yml 已创建
+                path: /workspace/compose.net.yml
+              - type: command_exit_zero
+                label: 顶层已声明 networks
+                command: ["sh", "-c", "grep -Eq '^networks:' /workspace/compose.net.yml"]
+              - type: command_exit_zero
+                label: 服务已加入 backend 网络
+                command: ["sh", "-c", "grep -Eq '^[[:space:]]+-[[:space:]]*backend' /workspace/compose.net.yml"]
+
+  - id: k8s-ops
+    title: Kubernetes 编排实战
+    description: 编写 Kubernetes 资源清单，理解 Pod、Deployment、Service 与配置对象。
+    labs:
+      - id: pod-basic
+        title: 编写 Pod 清单
+        description: 定义最小的可调度单元。
+        difficulty: 入门
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-pod-manifest
+            title: 定义 nginx Pod
+            description: 创建 /workspace/pod.yaml，声明一个名为 web 的 Pod，容器使用镜像 nginx。
+            hint: "apiVersion: v1；kind: Pod；metadata.name 为 web；spec.containers 下 image: nginx。"
+            checks:
+              - type: file_exists
+                label: pod.yaml 已创建
+                path: /workspace/pod.yaml
+              - type: file_contains
+                label: kind 为 Pod
+                path: /workspace/pod.yaml
+                expected: "kind: Pod"
+              - type: file_contains
+                label: 容器镜像为 nginx
+                path: /workspace/pod.yaml
+                expected: "image: nginx"
+
+      - id: deployment-basic
+        title: 编写 Deployment
+        description: 用 Deployment 管理副本。
+        difficulty: 基础
+        estimatedMinutes: 12
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-deployment-manifest
+            title: 定义 3 副本 Deployment
+            description: 创建 /workspace/deployment.yaml，kind 为 Deployment，声明 3 个副本，容器镜像使用 nginx。
+            hint: "kind: Deployment；spec.replicas: 3；容器 template 中 image: nginx。"
+            checks:
+              - type: file_exists
+                label: deployment.yaml 已创建
+                path: /workspace/deployment.yaml
+              - type: file_contains
+                label: kind 为 Deployment
+                path: /workspace/deployment.yaml
+                expected: "kind: Deployment"
+              - type: command_exit_zero
+                label: 副本数为 3
+                command: ["sh", "-c", "grep -Eq '^[[:space:]]+replicas: 3' /workspace/deployment.yaml"]
+
+      - id: deployment-resources
+        title: 资源配置与限额
+        description: 为容器声明资源请求与上限。
+        difficulty: 进阶
+        estimatedMinutes: 12
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-resources-manifest
+            title: 声明 requests 与 limits
+            description: 创建 /workspace/deployment-resources.yaml，为容器设置 requests.cpu=250m、requests.memory=128Mi，以及 limits.memory=256Mi。
+            hint: "容器下写 resources: 与 requests:/limits: 两段，注意缩进。"
+            checks:
+              - type: file_exists
+                label: deployment-resources.yaml 已创建
+                path: /workspace/deployment-resources.yaml
+              - type: command_exit_zero
+                label: 已声明 requests 段
+                command: ["sh", "-c", "grep -Eq '^[[:space:]]+requests:' /workspace/deployment-resources.yaml"]
+              - type: file_contains
+                label: 内存上限为 256Mi
+                path: /workspace/deployment-resources.yaml
+                expected: "memory: 256Mi"
+
+      - id: service-clusterip
+        title: 集群内部服务
+        description: 暴露集群内可访问的服务。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-clusterip-manifest
+            title: 定义 ClusterIP Service
+            description: 创建 /workspace/service-clusterip.yaml，kind 为 Service，类型为 ClusterIP，暴露端口 80。
+            hint: "kind: Service；spec.type: ClusterIP；spec.ports 下写 port: 80。"
+            checks:
+              - type: file_exists
+                label: service-clusterip.yaml 已创建
+                path: /workspace/service-clusterip.yaml
+              - type: file_contains
+                label: kind 为 Service
+                path: /workspace/service-clusterip.yaml
+                expected: "kind: Service"
+              - type: file_contains
+                label: 类型为 ClusterIP
+                path: /workspace/service-clusterip.yaml
+                expected: ClusterIP
+
+      - id: service-nodeport
+        title: 节点端口服务
+        description: 通过节点端口对外暴露服务。
+        difficulty: 进阶
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-nodeport-manifest
+            title: 定义 NodePort Service
+            description: 创建 /workspace/service-nodeport.yaml，kind 为 Service，类型为 NodePort，并指定 nodePort 为 30080。
+            hint: "spec.type: NodePort；spec.ports 下写 nodePort: 30080 与 port: 80。"
+            checks:
+              - type: file_exists
+                label: service-nodeport.yaml 已创建
+                path: /workspace/service-nodeport.yaml
+              - type: file_contains
+                label: 类型为 NodePort
+                path: /workspace/service-nodeport.yaml
+                expected: NodePort
+              - type: command_exit_zero
+                label: 节点端口为 30080
+                command: ["sh", "-c", "grep -Eq '^[[:space:]]+nodePort: 30080' /workspace/service-nodeport.yaml"]
+
+      - id: configmap
+        title: 配置字典 ConfigMap
+        description: 把非敏感配置与镜像解耦。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-configmap
+            title: 定义 ConfigMap
+            description: 创建 /workspace/configmap.yaml，kind 为 ConfigMap，在 data 中设置键 APP_ENV 值为 prod。
+            hint: "kind: ConfigMap；data: 下写 APP_ENV: prod。"
+            checks:
+              - type: file_exists
+                label: configmap.yaml 已创建
+                path: /workspace/configmap.yaml
+              - type: file_contains
+                label: kind 为 ConfigMap
+                path: /workspace/configmap.yaml
+                expected: "kind: ConfigMap"
+              - type: file_contains
+                label: 已设置 APP_ENV 为 prod
+                path: /workspace/configmap.yaml
+                expected: "APP_ENV: prod"
+
+      - id: secret
+        title: 敏感信息 Secret
+        description: 用 Secret 存放敏感配置。
+        difficulty: 进阶
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-secret
+            title: 定义 Opaque Secret
+            description: 创建 /workspace/secret.yaml，kind 为 Secret，类型为 Opaque，data 中包含键 DB_PASSWORD。
+            hint: "kind: Secret；type: Opaque；data 下写 DB_PASSWORD: 后接值。"
+            checks:
+              - type: file_exists
+                label: secret.yaml 已创建
+                path: /workspace/secret.yaml
+              - type: file_contains
+                label: kind 为 Secret
+                path: /workspace/secret.yaml
+                expected: "kind: Secret"
+              - type: file_contains
+                label: 类型为 Opaque
+                path: /workspace/secret.yaml
+                expected: "type: Opaque"
+
+      - id: namespace
+        title: 命名空间隔离
+        description: 用 Namespace 划分环境。
+        difficulty: 入门
+        estimatedMinutes: 8
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-namespace
+            title: 创建 staging 命名空间
+            description: 创建 /workspace/namespace.yaml，kind 为 Namespace，名称为 staging。
+            hint: "apiVersion: v1；kind: Namespace；metadata.name 为 staging。"
+            checks:
+              - type: file_exists
+                label: namespace.yaml 已创建
+                path: /workspace/namespace.yaml
+              - type: file_contains
+                label: kind 为 Namespace
+                path: /workspace/namespace.yaml
+                expected: "kind: Namespace"
+              - type: file_contains
+                label: 名称为 staging
+                path: /workspace/namespace.yaml
+                expected: "name: staging"
+
+      - id: ingress
+        title: 入口路由 Ingress
+        description: 为服务配置 HTTP 入口。
+        difficulty: 挑战
+        estimatedMinutes: 14
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-ingress
+            title: 定义 Ingress 路由
+            description: 创建 /workspace/ingress.yaml，kind 为 Ingress，为域名 app.example.com 配置一条指向 web 服务 80 端口的路径规则。
+            hint: "kind: Ingress；spec.rules 下写 host: app.example.com，paths 指向 service.name: web 与 port.number: 80。"
+            checks:
+              - type: file_exists
+                label: ingress.yaml 已创建
+                path: /workspace/ingress.yaml
+              - type: file_contains
+                label: kind 为 Ingress
+                path: /workspace/ingress.yaml
+                expected: "kind: Ingress"
+              - type: command_exit_zero
+                label: 已配置主机名
+                command: ["sh", "-c", "grep -Eq '^[[:space:]]+host: app.example.com' /workspace/ingress.yaml"]
+
+      - id: hpa
+        title: 水平自动伸缩 HPA
+        description: 根据负载自动调整副本数。
+        difficulty: 挑战
+        estimatedMinutes: 14
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-hpa
+            title: 定义 HPA 伸缩策略
+            description: 创建 /workspace/hpa.yaml，kind 为 HorizontalPodAutoscaler，最小副本 2、最大副本 5。
+            hint: "kind: HorizontalPodAutoscaler；spec 下写 minReplicas: 2 与 maxReplicas: 5。"
+            checks:
+              - type: file_exists
+                label: hpa.yaml 已创建
+                path: /workspace/hpa.yaml
+              - type: file_contains
+                label: kind 为 HorizontalPodAutoscaler
+                path: /workspace/hpa.yaml
+                expected: "kind: HorizontalPodAutoscaler"
+              - type: command_exit_zero
+                label: 最小副本为 2、最大副本为 5
+                command: ["sh", "-c", "grep -Eq '^[[:space:]]+minReplicas: 2' /workspace/hpa.yaml && grep -Eq '^[[:space:]]+maxReplicas: 5' /workspace/hpa.yaml"]
+
+  - id: shell-scripting
+    title: Shell 脚本编程
+    description: 从参数、循环、函数到错误处理，编写可执行、可维护的 Shell 脚本。
+    labs:
+      - id: script-args
+        title: 脚本参数处理
+        description: 让脚本接收命令行参数。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-args-script
+            title: 回显第一个参数
+            description: 创建 /workspace/args.sh，接收第一个参数并输出 "hello 参数值"；权限设为 755，执行 ./args.sh world 时输出 hello world。
+            hint: 首行 #!/bin/bash；用 echo "hello $1" 引用第一个参数；chmod 755 后运行验证。
+            checks:
+              - type: file_exists
+                label: args.sh 已创建
+                path: /workspace/args.sh
+              - type: permission_equals
+                label: 脚本权限为 755
+                path: /workspace/args.sh
+                expected: "755"
+              - type: command_exit_zero
+                label: 传入 world 输出 hello world
+                command: ["sh", "-c", "test \"$(/workspace/args.sh world)\" = \"hello world\""]
+
+      - id: script-loop
+        title: for 循环输出
+        description: 用循环批量生成内容。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-loop-script
+            title: 生成三行输出
+            description: 创建 /workspace/loop.sh，用 for 循环依次输出 line-1、line-2、line-3 三行；权限设为 755。
+            hint: for i in 1 2 3; do echo "line-$i"; done。
+            checks:
+              - type: file_exists
+                label: loop.sh 已创建
+                path: /workspace/loop.sh
+              - type: permission_equals
+                label: 脚本权限为 755
+                path: /workspace/loop.sh
+                expected: "755"
+              - type: command_exit_zero
+                label: 依次输出 line-1 到 line-3
+                command: ["sh", "-c", "test \"$(/workspace/loop.sh)\" = \"$(printf 'line-1\\nline-2\\nline-3')\""]
+
+      - id: script-if
+        title: 条件判断
+        description: 根据参数走不同分支。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-if-script
+            title: 大小判断脚本
+            description: 创建 /workspace/check.sh，接收一个数字参数，大于等于 10 时输出 big，否则输出 small；权限设为 755。
+            hint: 用 if [ "$1" -ge 10 ]; then ... else ... fi。
+            checks:
+              - type: file_exists
+                label: check.sh 已创建
+                path: /workspace/check.sh
+              - type: command_exit_zero
+                label: 输入 15 输出 big、输入 3 输出 small
+                command: ["sh", "-c", "test \"$(/workspace/check.sh 15)\" = \"big\" && test \"$(/workspace/check.sh 3)\" = \"small\""]
+
+      - id: script-function
+        title: 定义与调用函数
+        description: 用函数复用逻辑。
+        difficulty: 进阶
+        estimatedMinutes: 12
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-function-script
+            title: 函数复用
+            description: 创建 /workspace/greet.sh，定义一个函数让它输出 "hi team"，并在脚本中调用该函数；权限设为 755，直接执行输出 hi team。
+            hint: 定义 greet() { echo "hi $1"; }，再用 greet team 调用。
+            checks:
+              - type: file_exists
+                label: greet.sh 已创建
+                path: /workspace/greet.sh
+              - type: command_exit_zero
+                label: 执行输出 hi team
+                command: ["sh", "-c", "test \"$(/workspace/greet.sh)\" = \"hi team\""]
+
+      - id: script-case
+        title: case 多分支
+        description: 用 case 处理子命令。
+        difficulty: 进阶
+        estimatedMinutes: 12
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-case-script
+            title: 服务控制脚本
+            description: 创建 /workspace/service.sh，用 case 处理第一个参数：start 输出 starting，stop 输出 stopping；权限设为 755。
+            hint: case "$1" in start) echo starting;; stop) echo stopping;; esac。
+            checks:
+              - type: file_exists
+                label: service.sh 已创建
+                path: /workspace/service.sh
+              - type: command_exit_zero
+                label: start 输出 starting、stop 输出 stopping
+                command: ["sh", "-c", "test \"$(/workspace/service.sh start)\" = \"starting\" && test \"$(/workspace/service.sh stop)\" = \"stopping\""]
+
+      - id: script-while-read
+        title: while 逐行读取
+        description: 用 while read 处理文件。
+        difficulty: 进阶
+        estimatedMinutes: 12
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-count-script
+            title: 统计文件行数
+            description: 创建 /workspace/count-lines.sh，接收一个文件路径参数，用 while read 逐行遍历并输出总行数；权限设为 755，执行 ./count-lines.sh /workspace/users.csv 输出 7。
+            hint: n=0; while read -r line; do n=$((n+1)); done < "$1"; echo $n。
+            checks:
+              - type: file_exists
+                label: count-lines.sh 已创建
+                path: /workspace/count-lines.sh
+              - type: command_exit_zero
+                label: 统计 users.csv 输出 7
+                command: ["sh", "-c", "test \"$(/workspace/count-lines.sh /workspace/users.csv)\" = \"7\""]
+
+      - id: script-arithmetic
+        title: 算术运算
+        description: 用循环与算术表达式求和。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-sum-script
+            title: 计算 1 到 100 之和
+            description: 创建 /workspace/sum.sh，使用循环计算 1 到 100 的整数之和并输出结果；权限设为 755，直接执行输出 5050。
+            hint: sum=0; for i in $(seq 1 100); do sum=$((sum+i)); done; echo $sum。
+            checks:
+              - type: file_exists
+                label: sum.sh 已创建
+                path: /workspace/sum.sh
+              - type: command_exit_zero
+                label: 求和结果为 5050
+                command: ["sh", "-c", "test \"$(/workspace/sum.sh)\" = \"5050\""]
+
+      - id: script-log
+        title: 带级别的日志输出
+        description: 同时输出到终端与日志文件。
+        difficulty: 进阶
+        estimatedMinutes: 12
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-log-script
+            title: 写入 INFO 日志
+            description: 创建 /workspace/log.sh，输出一行以 [INFO] 开头的日志，并通过 tee 或重定向同时写入 /workspace/run.log；权限设为 755。
+            hint: echo "[INFO] task started" | tee /workspace/run.log。
+            checks:
+              - type: file_exists
+                label: log.sh 已创建
+                path: /workspace/log.sh
+              - type: command_exit_zero
+                label: 运行后 run.log 含 [INFO] 日志
+                command: ["sh", "-c", "/workspace/log.sh > /dev/null && grep -Fq '[INFO]' /workspace/run.log"]
+
+      - id: script-strict
+        title: 严格模式脚本
+        description: 用 set -e 让脚本在出错时立即退出。
+        difficulty: 挑战
+        estimatedMinutes: 12
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-strict-script
+            title: 启用严格模式
+            description: 创建 /workspace/strict.sh，在脚本开头启用错误即退出（set -e），并保证脚本正常执行时退出码为 0。
+            hint: 在 shebang 下一行写 set -e；确保脚本中的命令都成功执行。
+            checks:
+              - type: file_exists
+                label: strict.sh 已创建
+                path: /workspace/strict.sh
+              - type: file_contains
+                label: 已启用 set -e
+                path: /workspace/strict.sh
+                expected: set -e
+              - type: command_exit_zero
+                label: 脚本正常执行返回 0
+                command: ["sh", "-c", "bash /workspace/strict.sh"]
+
+      - id: script-backup
+        title: 目录备份脚本
+        description: 组合参数、变量与 tar 完成备份。
+        difficulty: 挑战
+        estimatedMinutes: 15
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-backup-script
+            title: 打包指定目录
+            description: 创建 /workspace/backup.sh，接收一个目录参数，把它打包压缩为 /workspace/backup.tar.gz；权限设为 755，执行 ./backup.sh /workspace/data 后归档内应包含 orders.csv。
+            hint: 脚本内写 tar -czf /workspace/backup.tar.gz -C "$1" .，用 tar -tzf 检查内容。
+            checks:
+              - type: file_exists
+                label: backup.sh 已创建
+                path: /workspace/backup.sh
+              - type: command_exit_zero
+                label: 备份归档包含 orders.csv
+                command: ["sh", "-c", "/workspace/backup.sh /workspace/data && tar -tzf /workspace/backup.tar.gz | grep -q 'orders.csv'"]
+
+  - id: incident-response
+    title: 线上事故排查
+    description: 面对真实故障现场，用日志分析定位错误、慢请求与异常流量。
+    labs:
+      - id: incident-collect-5xx
+        title: 提取 5xx 错误请求
+        description: 从访问日志中捞出所有服务端错误。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: collect-5xx-lines
+            title: 收集 5xx 请求行
+            description: 从 /workspace/incident/nginx-access.log 中提取所有状态码为 5xx 的请求行（保留完整行），保存到 /workspace/incident/5xx.log。
+            hint: grep -E ' 5[0-9][0-9] ' /workspace/incident/nginx-access.log > /workspace/incident/5xx.log。
+            checks:
+              - type: file_exists
+                label: 5xx.log 已创建
+                path: /workspace/incident/5xx.log
+              - type: command_exit_zero
+                label: 共提取到 5 条 5xx 请求
+                command: ["sh", "-c", "test \"$(wc -l < /workspace/incident/5xx.log)\" = \"5\""]
+              - type: file_contains
+                label: 包含 500 错误请求
+                path: /workspace/incident/5xx.log
+                expected: "GET /api/orders HTTP/1.1\" 500"
+
+      - id: incident-status-summary
+        title: 状态码分布统计
+        description: 汇总各状态码的出现次数。
+        difficulty: 进阶
+        estimatedMinutes: 14
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: summarize-status
+            title: 统计状态码次数
+            description: 统计 /workspace/incident/nginx-access.log 中每个状态码（第 9 列）的出现次数，按「状态码 次数」每行一条、按状态码数值升序写入 /workspace/incident/status-summary.txt。
+            hint: awk '{print $9}' | sort -n | uniq -c 得到「次数 状态码」，再用 awk '{print $2, $1}' 交换并 sort -n 排序。
+            checks:
+              - type: file_exists
+                label: status-summary.txt 已创建
+                path: /workspace/incident/status-summary.txt
+              - type: command_exit_zero
+                label: 状态码分布与预期一致
+                command: ["sh", "-c", "printf '%s\\n' '200 4' '401 1' '403 1' '404 1' '500 3' '502 1' '503 1' | cmp -s - /workspace/incident/status-summary.txt"]
+
+      - id: incident-slow-requests
+        title: 定位慢请求
+        description: 找出响应耗时异常的请求。
+        difficulty: 进阶
+        estimatedMinutes: 12
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: find-slow
+            title: 提取耗时超过 1 秒的请求
+            description: 访问日志最后一列是请求耗时（秒），把耗时长于 1 秒的请求行提取到 /workspace/incident/slow.log。
+            hint: awk '$NF > 1' /workspace/incident/nginx-access.log > /workspace/incident/slow.log。
+            checks:
+              - type: file_exists
+                label: slow.log 已创建
+                path: /workspace/incident/slow.log
+              - type: command_exit_zero
+                label: 共 5 条慢请求
+                command: ["sh", "-c", "test \"$(wc -l < /workspace/incident/slow.log)\" = \"5\""]
+              - type: file_contains
+                label: 包含耗时 3.5 秒的请求
+                path: /workspace/incident/slow.log
+                expected: "3.500"
+
+      - id: incident-top-ip
+        title: 识别高频来源 IP
+        description: 找出访问最频繁的客户端。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: find-top-ip
+            title: 找出请求最多的 IP
+            description: 统计 /workspace/incident/nginx-access.log 中每个 IP（第 1 列）的请求次数，把次数最多的那个 IP 写入 /workspace/incident/top-ip.txt（只写 IP，不含次数）。
+            hint: awk '{print $1}' | sort | uniq -c | sort -rn | head -1 | awk '{print $2}'。
+            checks:
+              - type: file_exists
+                label: top-ip.txt 已创建
+                path: /workspace/incident/top-ip.txt
+              - type: command_exit_zero
+                label: 高频 IP 为 203.0.113.10
+                command: ["sh", "-c", "test \"$(cat /workspace/incident/top-ip.txt)\" = \"203.0.113.10\""]
+
+      - id: incident-error-count
+        title: 统计错误日志条数
+        description: 统计应用日志中的错误数量。
+        difficulty: 基础
+        estimatedMinutes: 8
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: count-error-lines
+            title: 统计 ERROR 行数
+            description: 统计 /workspace/incident/service.log 中级别为 ERROR 的行数，把数字写入 /workspace/incident/error-count.txt。
+            hint: grep -c 'ERROR' /workspace/incident/service.log > /workspace/incident/error-count.txt。
+            checks:
+              - type: file_exists
+                label: error-count.txt 已创建
+                path: /workspace/incident/error-count.txt
+              - type: command_exit_zero
+                label: ERROR 行数为 5
+                command: ["sh", "-c", "test \"$(cat /workspace/incident/error-count.txt)\" = \"5\""]
+
+      - id: incident-error-by-hour
+        title: 按小时聚合错误
+        description: 观察错误的时间分布。
+        difficulty: 进阶
+        estimatedMinutes: 14
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: group-error-hour
+            title: 按小时统计 ERROR 次数
+            description: 对 /workspace/incident/service.log 中所有 ERROR 行，按时刻的小时数（HH）聚合，输出「HH 次数」每行一条、按小时升序写入 /workspace/incident/error-by-hour.txt。
+            hint: grep ERROR service.log | awk '{split($2,t,":"); c[t[1]]++} END {for (h in c) print h, c[h]}' | sort。
+            checks:
+              - type: file_exists
+                label: error-by-hour.txt 已创建
+                path: /workspace/incident/error-by-hour.txt
+              - type: command_exit_zero
+                label: 按小时聚合结果与预期一致
+                command: ["sh", "-c", "printf '%s\\n' '09 2' '10 2' '11 1' | cmp -s - /workspace/incident/error-by-hour.txt"]
+
+      - id: incident-unique-errors
+        title: 归并重复错误
+        description: 去重得到错误类型清单。
+        difficulty: 进阶
+        estimatedMinutes: 12
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: unique-error-types
+            title: 提取错误消息种类
+            description: 从 /workspace/incident/service.log 的 ERROR 行中，去掉时间戳与级别前缀，只保留错误消息，去重后按字母序每行一条写入 /workspace/incident/unique-errors.txt。
+            hint: grep ERROR service.log | sed 's/^[0-9-]* [0-9:]* ERROR //' | sort -u。
+            checks:
+              - type: file_exists
+                label: unique-errors.txt 已创建
+                path: /workspace/incident/unique-errors.txt
+              - type: command_exit_zero
+                label: 去重后的错误类型与预期一致
+                command: ["sh", "-c", "printf '%s\\n' 'database connection timeout' 'disk usage above 90%' 'upstream service unavailable' | cmp -s - /workspace/incident/unique-errors.txt"]
+
+      - id: incident-report
+        title: 编写事故报告
+        description: 把排查结论沉淀成文档。
+        difficulty: 挑战
+        estimatedMinutes: 15
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-incident-report
+            title: 输出关键结论
+            description: 创建 /workspace/incident/report.md，写下一份简短事故报告，其中必须包含三行关键信息：总请求数 12、5xx 数量 5、受影响接口 /api/report。
+            hint: "报告可先用 grep、wc 统计再手写；格式例如 \"- 总请求数: 12\"、\"- 5xx 数量: 5\"、\"- 受影响接口: /api/report\"。"
+            checks:
+              - type: file_exists
+                label: report.md 已创建
+                path: /workspace/incident/report.md
+              - type: file_contains
+                label: 记录总请求数 12
+                path: /workspace/incident/report.md
+                expected: "总请求数: 12"
+              - type: file_contains
+                label: 记录 5xx 数量 5
+                path: /workspace/incident/report.md
+                expected: "5xx 数量: 5"
+              - type: file_contains
+                label: 记录受影响接口 /api/report
+                path: /workspace/incident/report.md
+                expected: "受影响接口: /api/report"
+
+      - id: incident-timeouts
+        title: 检索超时线索
+        description: 从应用日志定位超时问题。
+        difficulty: 基础
+        estimatedMinutes: 8
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: find-timeouts
+            title: 提取超时相关日志
+            description: 从 /workspace/incident/service.log 中提取所有包含 timeout（忽略大小写）的日志行，保存到 /workspace/incident/timeouts.log。
+            hint: grep -i 'timeout' /workspace/incident/service.log > /workspace/incident/timeouts.log。
+            checks:
+              - type: file_exists
+                label: timeouts.log 已创建
+                path: /workspace/incident/timeouts.log
+              - type: command_exit_zero
+                label: 共 2 条超时日志
+                command: ["sh", "-c", "test \"$(wc -l < /workspace/incident/timeouts.log)\" = \"2\""]
+
+      - id: incident-4xx-count
+        title: 统计客户端错误
+        description: 区分 4xx 与 5xx 错误量级。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: count-4xx
+            title: 统计 4xx 请求数量
+            description: 统计 /workspace/incident/nginx-access.log 中状态码为 4xx 的请求数量，把数字写入 /workspace/incident/error-4xx-count.txt。
+            hint: awk '$9 ~ /^4/' /workspace/incident/nginx-access.log | wc -l > /workspace/incident/error-4xx-count.txt。
+            checks:
+              - type: file_exists
+                label: error-4xx-count.txt 已创建
+                path: /workspace/incident/error-4xx-count.txt
+              - type: command_exit_zero
+                label: 4xx 请求数为 3
+                command: ["sh", "-c", "test \"$(cat /workspace/incident/error-4xx-count.txt)\" = \"3\""]
+
+  - id: database-ops
+    title: 数据库实战
+    description: 编写 SQL 语句，并用命令行工具对数据做过滤、聚合与关联查询。
+    labs:
+      - id: sql-select
+        title: 基础查询 SELECT
+        description: 编写最简单的查询语句。
+        difficulty: 入门
+        estimatedMinutes: 8
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-select-sql
+            title: 查询订单号与金额
+            description: 在 /workspace/db/select-orders.sql 中写一条 SQL，查询 orders 表的 order_id 与 amount 两列。
+            hint: SELECT order_id, amount FROM orders;（先用 mkdir -p /workspace/db 建目录）。
+            checks:
+              - type: file_exists
+                label: select-orders.sql 已创建
+                path: /workspace/db/select-orders.sql
+              - type: command_exit_zero
+                label: 包含 SELECT 关键字
+                command: ["sh", "-c", "grep -Eiq '^select' /workspace/db/select-orders.sql"]
+              - type: command_exit_zero
+                label: 从 orders 表查询
+                command: ["sh", "-c", "grep -Eiq 'from[[:space:]]+orders' /workspace/db/select-orders.sql"]
+
+      - id: sql-where
+        title: 条件过滤 WHERE
+        description: 用条件筛选目标数据。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-where-sql
+            title: 筛选已支付订单
+            description: 在 /workspace/db/where-paid.sql 中写一条 SQL，从 orders 表查询所有 status 等于 'paid' 的记录。
+            hint: SELECT * FROM orders WHERE status = 'paid';
+            checks:
+              - type: file_exists
+                label: where-paid.sql 已创建
+                path: /workspace/db/where-paid.sql
+              - type: command_exit_zero
+                label: 包含 WHERE 子句
+                command: ["sh", "-c", "grep -Eiq 'where' /workspace/db/where-paid.sql"]
+              - type: command_exit_zero
+                label: 条件为 status = 'paid'
+                command: ["sh", "-c", "grep -Eiq \"status[[:space:]]*=[[:space:]]*'paid'\" /workspace/db/where-paid.sql"]
+
+      - id: sql-order-limit
+        title: 排序与分页
+        description: 取出金额最高的若干订单。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-order-limit-sql
+            title: 查询金额最高的两笔订单
+            description: 在 /workspace/db/top-orders.sql 中写一条 SQL，从 orders 表按 amount 降序排列，只取前 2 条。
+            hint: SELECT * FROM orders ORDER BY amount DESC LIMIT 2;
+            checks:
+              - type: file_exists
+                label: top-orders.sql 已创建
+                path: /workspace/db/top-orders.sql
+              - type: command_exit_zero
+                label: 按 amount 降序
+                command: ["sh", "-c", "grep -Eiq 'order[[:space:]]+by[[:space:]]+amount[[:space:]]+desc' /workspace/db/top-orders.sql"]
+              - type: command_exit_zero
+                label: 限制返回 2 条
+                command: ["sh", "-c", "grep -Eiq 'limit[[:space:]]+2' /workspace/db/top-orders.sql"]
+
+      - id: sql-group-by
+        title: 分组聚合 GROUP BY
+        description: 按维度统计数量。
+        difficulty: 进阶
+        estimatedMinutes: 12
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-group-by-sql
+            title: 统计各状态订单数
+            description: 在 /workspace/db/group-by-status.sql 中写一条 SQL，按 orders 表的 status 分组并统计每组数量。
+            hint: SELECT status, COUNT(*) FROM orders GROUP BY status;
+            checks:
+              - type: file_exists
+                label: group-by-status.sql 已创建
+                path: /workspace/db/group-by-status.sql
+              - type: command_exit_zero
+                label: 使用 COUNT 聚合
+                command: ["sh", "-c", "grep -Eiq 'count[[:space:]]*\\(' /workspace/db/group-by-status.sql"]
+              - type: command_exit_zero
+                label: 按 status 分组
+                command: ["sh", "-c", "grep -Eiq 'group[[:space:]]+by[[:space:]]+status' /workspace/db/group-by-status.sql"]
+
+      - id: sql-join
+        title: 多表关联 JOIN
+        description: 关联订单与客户信息。
+        difficulty: 进阶
+        estimatedMinutes: 14
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-join-sql
+            title: 关联查询订单与客户
+            description: 在 /workspace/db/join-orders.sql 中写一条 SQL，把 orders 与 customers 通过 customer_id 关联，查询订单号与客户名。
+            hint: SELECT o.order_id, c.name FROM orders o JOIN customers c ON o.customer_id = c.customer_id;
+            checks:
+              - type: file_exists
+                label: join-orders.sql 已创建
+                path: /workspace/db/join-orders.sql
+              - type: command_exit_zero
+                label: 关联了 customers 表
+                command: ["sh", "-c", "grep -Eiq 'join[[:space:]]+customers' /workspace/db/join-orders.sql"]
+              - type: command_exit_zero
+                label: 关联条件为 customer_id
+                command: ["sh", "-c", "grep -Eiq 'on[[:space:]].*customer_id' /workspace/db/join-orders.sql"]
+
+      - id: sql-update
+        title: 更新数据 UPDATE
+        description: 修改指定条件的记录。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-update-sql
+            title: 归档已取消订单
+            description: 在 /workspace/db/update-status.sql 中写一条 SQL，把 orders 表中 status 为 'cancelled' 的记录改为 'archived'。
+            hint: UPDATE orders SET status = 'archived' WHERE status = 'cancelled';
+            checks:
+              - type: file_exists
+                label: update-status.sql 已创建
+                path: /workspace/db/update-status.sql
+              - type: command_exit_zero
+                label: 更新 orders 表
+                command: ["sh", "-c", "grep -Eiq '^update[[:space:]]+orders' /workspace/db/update-status.sql"]
+              - type: command_exit_zero
+                label: 条件为 status = 'cancelled'
+                command: ["sh", "-c", "grep -Eiq \"status[[:space:]]*=[[:space:]]*'cancelled'\" /workspace/db/update-status.sql"]
+
+      - id: sql-index
+        title: 创建索引
+        description: 为高频查询列建索引。
+        difficulty: 进阶
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-index-sql
+            title: 为 customer_id 建索引
+            description: 在 /workspace/db/index.sql 中写一条 SQL，为 orders 表的 customer_id 列创建一个名为 idx_orders_customer 的索引。
+            hint: CREATE INDEX idx_orders_customer ON orders (customer_id);
+            checks:
+              - type: file_exists
+                label: index.sql 已创建
+                path: /workspace/db/index.sql
+              - type: command_exit_zero
+                label: 使用 CREATE INDEX 且命名正确
+                command: ["sh", "-c", "grep -Eiq 'create[[:space:]]+index[[:space:]]+idx_orders_customer' /workspace/db/index.sql"]
+              - type: command_exit_zero
+                label: 索引建在 orders 表
+                command: ["sh", "-c", "grep -Eiq 'on[[:space:]]+orders' /workspace/db/index.sql"]
+
+      - id: csv-filter
+        title: 命令行过滤查询
+        description: 用 awk 在没有数据库时过滤数据。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: filter-paid-orders
+            title: 提取已支付订单号
+            description: 从 /workspace/data/orders.csv 中筛选 status 为 paid 的订单，把它们的 order_id 每行一个按原顺序写入 /workspace/db/paid-orders.txt。
+            hint: awk -F, '$4 == "paid" {print $1}' /workspace/data/orders.csv > /workspace/db/paid-orders.txt。
+            checks:
+              - type: file_exists
+                label: paid-orders.txt 已创建
+                path: /workspace/db/paid-orders.txt
+              - type: command_exit_zero
+                label: 已支付订单号与预期一致
+                command: ["sh", "-c", "printf '%s\\n' 1001 1003 1005 | cmp -s - /workspace/db/paid-orders.txt"]
+
+      - id: csv-aggregate
+        title: 命令行分组聚合
+        description: 用 awk 做类似 GROUP BY 的求和。
+        difficulty: 进阶
+        estimatedMinutes: 14
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: aggregate-by-customer
+            title: 统计每个客户订单总额
+            description: 对 /workspace/data/orders.csv 按 customer_id 汇总 amount 总额，输出「customer_id 总额」（保留两位小数）每行一条、按 customer_id 升序写入 /workspace/db/amount-by-customer.txt。
+            hint: awk -F, 'NR>1 {s[$2]+=$3} END {for (c in s) printf "%s %.2f\\n", c, s[c]}' orders.csv | sort。
+            checks:
+              - type: file_exists
+                label: amount-by-customer.txt 已创建
+                path: /workspace/db/amount-by-customer.txt
+              - type: command_exit_zero
+                label: 各客户总额与预期一致
+                command: ["sh", "-c", "printf '%s\\n' '1 385.50' '2 380.00' '3 15.00' | cmp -s - /workspace/db/amount-by-customer.txt"]
+
+      - id: csv-join
+        title: 命令行关联查询
+        description: 用 awk 关联两张表。
+        difficulty: 挑战
+        estimatedMinutes: 16
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: join-orders-customers
+            title: 订单关联客户名
+            description: 关联 /workspace/data/customers.csv 与 /workspace/data/orders.csv，输出每个订单的「order_id 客户名」每行一条、按 order_id 升序写入 /workspace/db/order-customer.txt。
+            hint: 用 awk 先读 customers 建 customer_id→name 映射，再读 orders 输出：awk -F, 'NR==FNR {if (FNR>1) n[$1]=$2; next} FNR>1 {print $1, n[$2]}' customers.csv orders.csv。
+            checks:
+              - type: file_exists
+                label: order-customer.txt 已创建
+                path: /workspace/db/order-customer.txt
+              - type: command_exit_zero
+                label: 关联结果与预期一致
+                command: ["sh", "-c", "printf '%s\\n' '1001 alice' '1002 bob' '1003 alice' '1004 carol' '1005 bob' '1006 alice' | cmp -s - /workspace/db/order-customer.txt"]
+
+  - id: dns-ops
+    title: DNS 实战
+    description: 理解域名解析——编写 hosts、resolv.conf 与区域（zone）记录。
+    labs:
+      - id: hosts-entry
+        title: 配置 hosts 静态解析
+        description: 用本地 hosts 文件做静态域名映射。
+        difficulty: 入门
+        estimatedMinutes: 8
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-hosts
+            title: 添加内部域名映射
+            description: 创建 /workspace/dns/hosts，添加一条映射，把 IP 10.0.0.5 解析到主机名 app.internal。
+            hint: 每行格式为「IP 主机名」，例如 10.0.0.5 app.internal（先 mkdir -p /workspace/dns 建目录）。
+            checks:
+              - type: file_exists
+                label: hosts 文件已创建
+                path: /workspace/dns/hosts
+              - type: file_contains
+                label: 已映射 app.internal 到 10.0.0.5
+                path: /workspace/dns/hosts
+                expected: 10.0.0.5 app.internal
+
+      - id: resolv-conf
+        title: 配置上游 DNS 服务器
+        description: 指定解析请求转发到哪台服务器。
+        difficulty: 入门
+        estimatedMinutes: 8
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-resolv
+            title: 设置 nameserver
+            description: 创建 /workspace/dns/resolv.conf，指定一个上游 DNS 服务器 1.1.1.1。
+            hint: 写一行 nameserver 1.1.1.1。
+            checks:
+              - type: file_exists
+                label: resolv.conf 已创建
+                path: /workspace/dns/resolv.conf
+              - type: file_contains
+                label: 已设置 nameserver 1.1.1.1
+                path: /workspace/dns/resolv.conf
+                expected: nameserver 1.1.1.1
+
+      - id: zone-a
+        title: 编写 A 记录
+        description: 把域名指向一个 IPv4 地址。
+        difficulty: 基础
+        estimatedMinutes: 12
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-zone-a
+            title: 为 app 添加 A 记录
+            description: 创建 /workspace/dns/example.zone，写一条 A 记录，把 app 指向 10.0.0.5。
+            hint: 记录格式为「名称 TTL IN A 地址」，例如 app 3600 IN A 10.0.0.5。
+            checks:
+              - type: file_exists
+                label: example.zone 已创建
+                path: /workspace/dns/example.zone
+              - type: command_exit_zero
+                label: 包含指向 10.0.0.5 的 A 记录
+                command: ["sh", "-c", "grep -Eq 'app[[:space:]].*IN[[:space:]]+A[[:space:]]+10.0.0.5' /workspace/dns/example.zone"]
+
+      - id: zone-soa
+        title: 编写 SOA 授权记录
+        description: 区域文件的第一条记录。
+        difficulty: 进阶
+        estimatedMinutes: 12
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-zone-soa
+            title: 定义 SOA 记录
+            description: 创建 /workspace/dns/example.soa.zone，包含一条 SOA（起始授权）记录。
+            hint: 记录形如 @ 3600 IN SOA ns.example.com. admin.example.com. ( 1 3600 600 86400 3600 )。
+            checks:
+              - type: file_exists
+                label: example.soa.zone 已创建
+                path: /workspace/dns/example.soa.zone
+              - type: command_exit_zero
+                label: 包含 SOA 记录
+                command: ["sh", "-c", "grep -Eiq 'IN[[:space:]]+SOA' /workspace/dns/example.soa.zone"]
+
+      - id: zone-cname
+        title: 编写 CNAME 别名
+        description: 为一个主机名建立别名。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-zone-cname
+            title: 为 www 建立别名
+            description: 创建 /workspace/dns/cname.zone，写一条 CNAME 记录，让 www 别名指向 app。
+            hint: 记录形如 www 3600 IN CNAME app。
+            checks:
+              - type: file_exists
+                label: cname.zone 已创建
+                path: /workspace/dns/cname.zone
+              - type: command_exit_zero
+                label: 包含指向 app 的 CNAME 记录
+                command: ["sh", "-c", "grep -Eiq 'www[[:space:]].*IN[[:space:]]+CNAME[[:space:]]+app' /workspace/dns/cname.zone"]
+
+      - id: zone-mx
+        title: 编写 MX 邮件记录
+        description: 指定域名的邮件服务器。
+        difficulty: 进阶
+        estimatedMinutes: 12
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-zone-mx
+            title: 定义优先级 10 的 MX
+            description: 创建 /workspace/dns/mx.zone，写一条优先级为 10、指向 mail.example.com. 的 MX 记录。
+            hint: 记录形如 @ 3600 IN MX 10 mail.example.com.。
+            checks:
+              - type: file_exists
+                label: mx.zone 已创建
+                path: /workspace/dns/mx.zone
+              - type: command_exit_zero
+                label: 包含优先级 10 的 MX 记录
+                command: ["sh", "-c", "grep -Eiq 'IN[[:space:]]+MX[[:space:]]+10[[:space:]]+mail.example.com' /workspace/dns/mx.zone"]
+
+      - id: zone-ns
+        title: 编写 NS 名称服务器记录
+        description: 声明域名的权威服务器。
+        difficulty: 基础
+        estimatedMinutes: 10
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-zone-ns
+            title: 定义 NS 记录
+            description: 创建 /workspace/dns/ns.zone，写一条 NS 记录，声明权威服务器 ns1.example.com.。
+            hint: 记录形如 @ 3600 IN NS ns1.example.com.。
+            checks:
+              - type: file_exists
+                label: ns.zone 已创建
+                path: /workspace/dns/ns.zone
+              - type: command_exit_zero
+                label: 包含指向 ns1.example.com 的 NS 记录
+                command: ["sh", "-c", "grep -Eiq 'IN[[:space:]]+NS[[:space:]]+ns1.example.com' /workspace/dns/ns.zone"]
+
+      - id: reverse-ptr
+        title: 编写反向解析 PTR
+        description: 由 IP 反查域名。
+        difficulty: 挑战
+        estimatedMinutes: 14
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-reverse-ptr
+            title: 定义 PTR 记录
+            description: 创建 /workspace/dns/reverse.zone，写一条 PTR 记录，让主机位 5 反向解析到 app.internal.。
+            hint: 记录形如 5 3600 IN PTR app.internal.。
+            checks:
+              - type: file_exists
+                label: reverse.zone 已创建
+                path: /workspace/dns/reverse.zone
+              - type: command_exit_zero
+                label: 包含指向 app.internal 的 PTR 记录
+                command: ["sh", "-c", "grep -Eiq 'IN[[:space:]]+PTR[[:space:]]+app.internal' /workspace/dns/reverse.zone"]
+
+      - id: named-conf
+        title: 配置 BIND 区域声明
+        description: 让名称服务器加载区域文件。
+        difficulty: 进阶
+        estimatedMinutes: 12
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-named-conf
+            title: 声明 example.com 区域
+            description: 创建 /workspace/dns/named.conf，声明一个 zone 块，区域名为 example.com。
+            hint: 形如 zone "example.com" { type master; file "/etc/bind/db.example.com"; };。
+            checks:
+              - type: file_exists
+                label: named.conf 已创建
+                path: /workspace/dns/named.conf
+              - type: file_contains
+                label: 声明了 example.com 区域
+                path: /workspace/dns/named.conf
+                expected: 'zone "example.com"'
+
+      - id: dns-report
+        title: 汇总解析记录
+        description: 整理一份域名解析清单。
+        difficulty: 挑战
+        estimatedMinutes: 14
+        image: linux-learn/lab-basic:v1
+        timeoutSeconds: 1800
+        tasks:
+          - id: write-dns-report
+            title: 编写解析清单文档
+            description: 创建 /workspace/dns/records.md，写一份解析记录清单，必须包含一行 A 记录说明（app.internal 解析到 10.0.0.5）与一行 nameserver 说明（上游为 1.1.1.1）。
+            hint: "可写 \"- A 记录: app.internal -> 10.0.0.5\" 与 \"- nameserver: 1.1.1.1\" 两行。"
+            checks:
+              - type: file_exists
+                label: records.md 已创建
+                path: /workspace/dns/records.md
+              - type: file_contains
+                label: 记录 A 解析说明
+                path: /workspace/dns/records.md
+                expected: "A 记录: app.internal -> 10.0.0.5"
+              - type: file_contains
+                label: 记录上游 DNS 说明
+                path: /workspace/dns/records.md
+                expected: "nameserver: 1.1.1.1"
