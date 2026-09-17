@@ -908,7 +908,7 @@ courses:
             title: 定义 Ingress 路由
             description: 创建 /workspace/ingress.yaml，kind 为 Ingress，为域名 app.example.com 配置一条指向 web 服务 80 端口的路径规则。
             hint: "kind: Ingress，spec.rules 下写 host: app.example.com，paths 里 backend.service.name: web 与 port.number: 80。"
-            answer: "cat > /workspace/ingress.yaml <<'EOF'\napiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name: web-ingress\nspec:\n  rules:\n    - host: app.example.com\n      http:\n        paths:\n          - path: /\n            pathType: Prefix\n            backend:\n              service:\n                name: web\n                port:\n                  number: 80\nEOF"
+            answer: "cat > /workspace/ingress.yaml <<'EOF'\napiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name: web-ingress\nspec:\n  rules:\n    -\n      host: app.example.com\n      http:\n        paths:\n          - path: /\n            pathType: Prefix\n            backend:\n              service:\n                name: web\n                port:\n                  number: 80\nEOF"
             checks:
               - type: file_exists
                 label: ingress.yaml 已创建
@@ -1188,7 +1188,7 @@ courses:
             title: 收集 5xx 请求行
             description: 从 /workspace/incident/nginx-access.log 中提取所有状态码为 5xx 的请求行（保留完整行），保存到 /workspace/incident/5xx.log。
             hint: "grep -E ' 5[0-9][0-9] ' 匹配状态码字段；状态码前后带空格可避免误命中时间戳或字节数。"
-            answer: "grep -E ' 5[0-9][0-9] ' /workspace/incident/nginx-access.log > /workspace/incident/5xx.log"
+            answer: "awk '$9 ~ /^5/' /workspace/incident/nginx-access.log > /workspace/incident/5xx.log"
             checks:
               - type: file_exists
                 label: 5xx.log 已创建
