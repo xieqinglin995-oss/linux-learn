@@ -102,7 +102,7 @@ try {
     ['shell-pipeline', 'grep ERROR /workspace/app.log > /workspace/errors.log', "printf 'ERROR fake-one\\nERROR fake-two\\n' > /workspace/errors.log"],
     ['file-copy', 'mkdir -p /workspace/backup/logs && cp /workspace/app.log /workspace/backup/logs/app.log.bak', 'mkdir -p /workspace/backup/logs'],
     ['move-rename', 'mkdir -p /workspace/docs && printf x > /workspace/readme.txt && mv /workspace/readme.txt /workspace/docs/README.txt', 'mkdir -p /workspace/docs && printf x > /workspace/readme.txt'],
-    ['symlink', 'ln -s app.log /workspace/log-link', 'touch /workspace/log-link'],
+    ['symlink', 'ln -sf app.log /workspace/log-link', 'ln -s access.log /workspace/log-link'],
     ['grep-count', 'grep -c ERROR /workspace/app.log > /workspace/error-count.txt', 'echo 3 > /workspace/error-count.txt'],
     ['sed-replace', "sed 's/ERROR/CRITICAL/g' /workspace/app.log > /workspace/app-critical.log", "sed 's/ERROR/WARN/g' /workspace/app.log > /workspace/app-critical.log"],
     ['cut-fields', 'cut -d, -f3 /workspace/users.csv | tail -n +2 | sort -u > /workspace/departments.txt', 'cut -d, -f3 /workspace/users.csv > /workspace/departments.txt'],
@@ -110,7 +110,7 @@ try {
     ['sort-uniq', "awk '{print $9}' /workspace/access.log | sort -n -u > /workspace/status-codes.txt", "awk '{print $9}' /workspace/access.log > /workspace/status-codes.txt"],
     ['wc-usage', 'wc -l < /workspace/access.log > /workspace/line-count.txt', 'wc -l /workspace/access.log > /workspace/line-count.txt'],
     ['chmod-executable', "printf '#!/bin/bash\\necho hello linux\\n' > /workspace/hello.sh && chmod 755 /workspace/hello.sh", "printf '#!/bin/bash\\necho hello linux\\n' > /workspace/hello.sh && chmod 644 /workspace/hello.sh"],
-    ['process-background', 'nohup sleep 300 > /dev/null 2>&1 &', 'true'],
+    ['process-background', '(nohup sleep 300 > /dev/null 2>&1 &)', 'true'],
     ['tar-archive', 'cd /workspace && tar -czf logs.tar.gz app.log access.log', 'cd /workspace && tar -czf logs.tar.gz app.log'],
   ]
   for (const [lab, solution, wrongSolution] of labs) {
